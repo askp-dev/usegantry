@@ -35,10 +35,21 @@ import { a11y01InteractiveDom } from "./finops-ops/a11y-01-interactive-dom";
 import { fin01InfiniteLoop } from "./finops-ops/fin-01-infinite-loop";
 import { fin02AgentLoopCap } from "./finops-ops/fin-02-agent-loop-cap";
 import { fin03UnboundedQuery } from "./finops-ops/fin-03-unbounded-query";
+import { fin08ProviderBudgets } from "./finops-ops/fin-08-provider-budgets";
 import { ops01HealthEndpoint } from "./finops-ops/ops-01-health-endpoint";
 import { ops02DbPooler } from "./finops-ops/ops-02-db-pooler";
 import { ops03SwallowedErrors } from "./finops-ops/ops-03-swallowed-errors";
 import { ops04EnvValidator } from "./finops-ops/ops-04-env-validator";
+// Ops readiness + attestation (Sprint 18)
+import { ops06ErrorTracking } from "./finops-ops/ops-06-error-tracking";
+import { ops07UptimeMonitoring } from "./finops-ops/ops-07-uptime-monitoring";
+import { ops08PerformanceMonitoring } from "./finops-ops/ops-08-performance-monitoring";
+import { ops10OutboundTimeouts } from "./finops-ops/ops-10-outbound-timeouts";
+import { ops11DatabaseBackups } from "./finops-ops/ops-11-database-backups";
+import { ops12RestoreDrill } from "./finops-ops/ops-12-restore-drill";
+import { ops15IncidentRunbook } from "./finops-ops/ops-15-incident-runbook";
+import { ops16DrTargets } from "./finops-ops/ops-16-dr-targets";
+import { ops18ErrorStates } from "./finops-ops/ops-18-error-states";
 import { pay01WebhookIdempotency } from "./finops-ops/pay-01-webhook-idempotency";
 import { pay02CreditRace } from "./finops-ops/pay-02-credit-race";
 import { pay03ChurnLifecycle } from "./finops-ops/pay-03-churn-lifecycle";
@@ -46,6 +57,7 @@ import { seo01LaunchMeta } from "./finops-ops/seo-01-launch-meta";
 // Infra (3)
 import { iac01PublicDataPorts } from "./infra/iac-01-public-data-ports";
 import { iac02RootContainer } from "./infra/iac-02-root-container";
+import { iac04EncryptionAtRest } from "./infra/iac-04-encryption-at-rest";
 import { sov01TelemetryBeacons } from "./infra/sov-01-telemetry-beacons";
 // Pillar 3: EULA, Licensing & Legal Scaffolding (6)
 import { leg01Slopsquatting } from "./legal/leg-01-slopsquatting";
@@ -160,6 +172,18 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   ops04EnvValidator,
   a11y01InteractiveDom,
   seo01LaunchMeta,
+  // Ops readiness & attestation (11)
+  ops06ErrorTracking,
+  ops07UptimeMonitoring,
+  ops08PerformanceMonitoring,
+  ops10OutboundTimeouts,
+  ops11DatabaseBackups,
+  ops12RestoreDrill,
+  ops15IncidentRunbook,
+  ops16DrTargets,
+  ops18ErrorStates,
+  iac04EncryptionAtRest,
+  fin08ProviderBudgets,
   // Compliance profiles (10, profile-only)
   hipaa01NonBaaVendor,
   hipaa02PhiAuditLog,

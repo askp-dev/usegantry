@@ -177,6 +177,15 @@ export interface EnvEntry {
   line: number;
 }
 
+/** One attested answer: what is true and the day someone checked (YYYY-MM-DD). */
+export interface Attestation {
+  value: unknown;
+  date: string;
+}
+export interface AttestBlock {
+  [key: string]: Attestation | AttestBlock;
+}
+
 export interface GantryConfig {
   /** commercial (default) | open-source — affects LEG-02 */
   mode: "commercial" | "open-source";
@@ -202,6 +211,11 @@ export interface GantryConfig {
   /** DEP-02: versions published fewer days ago than this are held back (default 7). */
   minReleaseAgeDays?: number;
   deployTarget?: "vercel" | "cloudflare" | "aws-lambda" | "netlify" | "node" | "unknown";
+  /**
+   * Dated answers for checks code can't prove (backups, restore drills, budgets…), keyed like `backups` or
+   * `budgets.openai`. Read through `rules/attest-helpers.ts`; an answer older than 90 days counts as stale.
+   */
+  attest?: AttestBlock;
   clauses: {
     aiOutputDisclaimer: boolean;
     noTrainingApi: boolean;

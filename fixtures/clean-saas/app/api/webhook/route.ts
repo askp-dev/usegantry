@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { env } from "@/src/env";
@@ -7,7 +8,8 @@ export async function POST(req: Request) {
   let event;
   try {
     event = stripe.webhooks.constructEvent(payload, req.headers.get("stripe-signature")!, env.STRIPE_WEBHOOK_SECRET);
-  } catch {
+  } catch (e) {
+    Sentry.captureException(e);
     return new Response("Invalid signature", { status: 400 });
   }
   const fresh = await prisma.processedWebhookEvent.createMany({ data: [{ eventId: event.id }], skipDuplicates: true });

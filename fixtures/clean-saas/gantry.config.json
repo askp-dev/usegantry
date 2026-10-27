@@ -1,0 +1,15 @@
+{
+  "attest": {
+    "uptime": { "value": { "provider": "betterstack", "alertChannel": "pagerduty" }, "date": "2026-10-26" },
+    "backups": { "value": { "provider": "supabase", "pitr": true, "retentionDays": 7 }, "date": "2026-10-26" },
+    "lastRestoreDrill": { "value": { "restoredTo": "scratch project", "rowsChecked": true }, "date": "2026-10-26" },
+    "encryptionAtRest": { "value": { "database": "Supabase AES-256", "storage": "provider-managed" }, "date": "2026-10-26" },
+    "budgets": {
+      "supabase": { "value": { "spendCap": true }, "date": "2026-10-26" },
+      "openai": { "value": { "hardLimitUsd": 200, "alertAtUsd": 100 }, "date": "2026-10-26" },
+      "upstash": { "value": { "budgetUsd": 50 }, "date": "2026-10-26" },
+      "qdrant": { "value": { "budgetUsd": 50 }, "date": "2026-10-26" },
+      "vercel": { "value": { "spendManagementUsd": 100 }, "date": "2026-10-26" }
+    }
+  }
+}

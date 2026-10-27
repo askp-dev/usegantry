@@ -199,6 +199,33 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["app/page.tsx", "<input"],
   ],
   "SEO-01": [["app/layout.tsx", "robots.txt"]],
+  "OPS-06": [
+    ["package.json", "no Sentry"],
+    ["app/api/chat/route.ts", "console logging only"],
+  ],
+  "OPS-07": [["gantry.config.json", "attest.uptime: no dated answer"]],
+  "OPS-08": [["package.json", "no @vercel/speed-insights"]],
+  "OPS-10": [
+    ["app/api/proxy/route.ts", "fetch() with no AbortSignal"],
+    ["lib/openai.ts", "OpenAI client with no timeout"],
+    ["app/api/webhook/route.ts", "Stripe client with no timeout"],
+  ],
+  "OPS-11": [
+    ["infra/main.tf", "backup_retention_period = 0"],
+    ["infra/main.tf", "skip_final_snapshot = true"],
+  ],
+  "OPS-12": [["gantry.config.json", "attest.lastRestoreDrill"]],
+  "OPS-15": [
+    ["vercel.json", "no RUNBOOK.md"],
+    ["vercel.json", "no SECURITY.md"],
+  ],
+  "OPS-16": [["vercel.json", "no stated RTO or RPO"]],
+  "OPS-18": [["app/layout.tsx", "app/not-found.tsx, app/error.tsx, app/global-error.tsx, app/loading.tsx"]],
+  "IAC-04": [["infra/main.tf", "storage_encrypted = false"]],
+  "FIN-08": [
+    ["gantry.config.json", "attest.budgets.openai"],
+    ["gantry.config.json", "attest.budgets.aws"],
+  ],
   "BAAS-01": [
     ["convex/notes.ts", "export const list = query"],
     ["convex/notes.ts", "export const remove = mutation"],
@@ -380,10 +407,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 74 unique rules covering every expectation", () => {
+test("registry has 85 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(74);
-  expect(new Set(ids).size).toBe(74);
+  expect(ids.length).toBe(85);
+  expect(new Set(ids).size).toBe(85);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

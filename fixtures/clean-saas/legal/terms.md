@@ -1,7 +1,7 @@
 # Terms of Service
 
 <!-- GANTRY:AUTO:VERSION_META -->
-Version: 2026-10-21 · Last updated: 2026-10-21 · Stack hash: `9ee4db7ea1f3367c`
+Version: 2026-10-27 · Last updated: 2026-10-27 · Stack hash: `accfa3c08ed646d2`
 <!-- /GANTRY:AUTO:VERSION_META -->
 
 These terms govern your use of Clean Saas, provided by Northwind Labs. Governing law: US-DE.

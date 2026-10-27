@@ -1,7 +1,7 @@
 # Privacy Policy
 
 <!-- GANTRY:AUTO:VERSION_META -->
-Version: 2026-10-21 · Last updated: 2026-10-21 · Stack hash: `9ee4db7ea1f3367c`
+Version: 2026-10-27 · Last updated: 2026-10-27 · Stack hash: `accfa3c08ed646d2`
 <!-- /GANTRY:AUTO:VERSION_META -->
 
 Northwind Labs ("we", "us") operates Clean Saas. This policy explains what personal data we collect, why, and who we share it with. Questions: privacy@northwind.example.
@@ -28,6 +28,7 @@ We share personal data only with the service providers below, under data process
 | [PostHog, Inc.](https://posthog.com/privacy) | Product Analytics & Session Replay | identifiers, usage, device | US | [DPA](https://posthog.com/dpa) |
 | [Upstash, Inc.](https://upstash.com/trust/privacy.pdf) | Serverless Redis / Queue | identifiers, usage | US | [DPA](https://upstash.com/trust/dpa.pdf) |
 | [Qdrant Solutions GmbH](https://qdrant.tech/legal/privacy-policy/) | Vector Database | content | DE | [DPA](https://qdrant.tech/legal/dpa/) |
+| [Functional Software, Inc. (Sentry)](https://sentry.io/privacy/) | Error Monitoring & Session Replay | identifiers, usage, device, content | US | [DPA](https://sentry.io/legal/dpa/) |
 <!-- /GANTRY:AUTO:SUBPROCESSORS -->
 
 ## AI providers
