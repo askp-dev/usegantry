@@ -6,6 +6,12 @@ import { mcp02UnpinnedServers } from "./agent/mcp-02-unpinned-servers";
 import { baas01ConvexAuth } from "./baas/baas-01-convex-auth";
 import { baas02FirestoreRules } from "./baas/baas-02-firestore-rules";
 import { baas03NosqlInjection } from "./baas/baas-03-nosql-injection";
+// CI & delivery pipeline (Sprint 19)
+import { ci01SecretScanning } from "./ci/ci-01-secret-scanning";
+import { ci02CiGate } from "./ci/ci-02-ci-gate";
+import { ci03CriticalPathTests } from "./ci/ci-03-critical-path-tests";
+import { ci04SmokeTest } from "./ci/ci-04-smoke-test";
+import { ci05UnsafeWorkflow } from "./ci/ci-05-unsafe-workflow";
 // Client apps (2)
 import { client01TauriScopes } from "./client/client-01-tauri-scopes";
 import { client02AsyncstorageTokens } from "./client/client-02-asyncstorage-tokens";
@@ -44,11 +50,15 @@ import { ops04EnvValidator } from "./finops-ops/ops-04-env-validator";
 import { ops06ErrorTracking } from "./finops-ops/ops-06-error-tracking";
 import { ops07UptimeMonitoring } from "./finops-ops/ops-07-uptime-monitoring";
 import { ops08PerformanceMonitoring } from "./finops-ops/ops-08-performance-monitoring";
+import { ops09UnsafeMigrations } from "./finops-ops/ops-09-unsafe-migrations";
 import { ops10OutboundTimeouts } from "./finops-ops/ops-10-outbound-timeouts";
 import { ops11DatabaseBackups } from "./finops-ops/ops-11-database-backups";
 import { ops12RestoreDrill } from "./finops-ops/ops-12-restore-drill";
+import { ops13RollbackPath } from "./finops-ops/ops-13-rollback-path";
+import { ops14StagingEnvironment } from "./finops-ops/ops-14-staging-environment";
 import { ops15IncidentRunbook } from "./finops-ops/ops-15-incident-runbook";
 import { ops16DrTargets } from "./finops-ops/ops-16-dr-targets";
+import { ops17LoadTest } from "./finops-ops/ops-17-load-test";
 import { ops18ErrorStates } from "./finops-ops/ops-18-error-states";
 import { pay01WebhookIdempotency } from "./finops-ops/pay-01-webhook-idempotency";
 import { pay02CreditRace } from "./finops-ops/pay-02-credit-race";
@@ -184,6 +194,16 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   ops18ErrorStates,
   iac04EncryptionAtRest,
   fin08ProviderBudgets,
+  // CI & delivery pipeline (9)
+  ci01SecretScanning,
+  ci02CiGate,
+  ci03CriticalPathTests,
+  ci04SmokeTest,
+  ci05UnsafeWorkflow,
+  ops09UnsafeMigrations,
+  ops13RollbackPath,
+  ops14StagingEnvironment,
+  ops17LoadTest,
   // Compliance profiles (10, profile-only)
   hipaa01NonBaaVendor,
   hipaa02PhiAuditLog,

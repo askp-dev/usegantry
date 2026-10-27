@@ -28,6 +28,13 @@ const git = (root: string, ...args: string[]) =>
   }).exitCode;
 
 const REPO_SCOPE = [
+  "CI-01",
+  "CI-02",
+  "CI-03",
+  "CI-04",
+  "OPS-13",
+  "OPS-14",
+  "OPS-17",
   "OPS-06",
   "OPS-07",
   "OPS-08",

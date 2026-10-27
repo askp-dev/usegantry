@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { shannonEntropy } from "../../context/code-index";
 import { SECRET_NAME_RE, SECRET_PATTERNS, SECRET_PLACEHOLDER_RE } from "../../context/patterns";
 import type { RepoContext } from "../../context/types";
-import { type GitSecretHit, scanGitHistory } from "../../workers/git-history";
+import { type GitSecretHit, scanGitHistory, secretHash } from "../../workers/git-history";
 import { AGENT_CONFIG_RE } from "../agent/mcp-config";
 import { defineRule, type Emit, isGitIgnored, lineAt, redact, redactUrl } from "../helpers";
 
@@ -90,6 +90,23 @@ function scanTree(ctx: RepoContext, emit: Emit, found: Set<string>) {
   }
 }
 
+/**
+ * sha256 of every current env value (`.env*`, including git-ignored ones and `vercel env pull` /
+ * `fly secrets` exports) and of each vendor-key match inside it → the file it's set in.
+ */
+function currentSecretHashes(ctx: RepoContext): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of ctx.env) {
+    if (!e.value) continue;
+    out.set(secretHash(e.value), e.file);
+    for (const p of SECRET_PATTERNS) {
+      const m = p.re.exec(e.value);
+      if (m) out.set(secretHash(m[0]), e.file);
+    }
+  }
+  return out;
+}
+
 export const sec06GitSecrets = defineRule(
   { id: "SEC-06", pillar: "SECURITY", severity: "CRITICAL", title: "Leaked Secrets in Working Tree or Git Commit History" },
   async (ctx, emit) => {
@@ -97,16 +114,23 @@ export const sec06GitSecrets = defineRule(
     const history = ctx.partial ? Promise.resolve([]) : gitHistory(ctx.rootDir);
     const found = new Set<string>();
     scanTree(ctx, emit, found);
+    const reported = new Set([...found].map(secretHash));
+    const current = currentSecretHashes(ctx);
     for (const h of await history) {
-      if (found.has(h.match)) continue;
-      found.add(h.match);
+      if (reported.has(h.hash)) continue;
+      reported.add(h.hash);
+      const live = current.get(h.hash);
       emit({
         file: h.file,
         line: 1,
-        severity: h.severity,
-        evidence: `${h.name} added in commit ${h.commit}: ${h.patternId === "db-url-password" ? redactUrl(h.match) : redact(h.match)}`,
-        impact: `A ${h.name} is in git history (commit ${h.commit}). Deleting it from the working tree doesn't remove it from clones or forks.`,
-        agentRemediationPrompt: fix(h.name, h.file),
+        severity: live ? "CRITICAL" : "HIGH",
+        evidence: `${h.name} added in commit ${h.commit}: ${h.preview}${live ? ` (never rotated: the same value is still set in ${live})` : ""}`,
+        impact: live
+          ? `A ${h.name} leaked in git history (commit ${h.commit}) and was never rotated: the identical value is still configured in ${live}, so anyone with a clone can use it today.`
+          : `A ${h.name} is in git history (commit ${h.commit}). Deleting it from the working tree doesn't remove it from clones or forks; it's only safe once revoked at the vendor.`,
+        agentRemediationPrompt: live
+          ? `${fix(h.name, h.file)} Then put the new value in ${live} and every deploy environment (Vercel/Fly secrets); the leaked one in ${live} is still live.`
+          : `Confirm the ${h.name} from commit ${h.commit} was revoked in the vendor dashboard (not just removed from the code). If it wasn't: ${fix(h.name, h.file)}`,
       });
     }
   },

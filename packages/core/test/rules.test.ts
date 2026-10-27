@@ -226,6 +226,23 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["gantry.config.json", "attest.budgets.openai"],
     ["gantry.config.json", "attest.budgets.aws"],
   ],
+  "CI-01": [[".github/workflows/deploy.yml", "no gitleaks, trufflehog"]],
+  "CI-02": [[".github/workflows/deploy.yml", "job `deploy` deploys on push"]],
+  "CI-03": [["package.json", "no test runner script"]],
+  "CI-04": [["vercel.json", "no workflow step after deploy"]],
+  "CI-05": [
+    [".github/workflows/deploy.yml", "permissions: write-all"],
+    [".github/workflows/deploy.yml", "pull_request_target checks out the pull request head"],
+    [".github/workflows/deploy.yml", "github.event.pull_request.title"],
+    [".github/workflows/deploy.yml", "amondnet/vercel-action@v25 (pinned to a tag"],
+  ],
+  "OPS-09": [
+    ["package.json", "prisma db push && next build"],
+    ["supabase/migrations/20261020000000_drop_legacy_plan.sql", "DROP COLUMN"],
+  ],
+  "OPS-13": [[".github/workflows/deploy.yml", "only pushed as `ghcr.io/vibe-saas/worker:latest`"]],
+  "OPS-14": [[".env.preview", "same database as .env.production"]],
+  "OPS-17": [["app/api/chat/route.ts", "no k6, Artillery, Locust"]],
   "BAAS-01": [
     ["convex/notes.ts", "export const list = query"],
     ["convex/notes.ts", "export const remove = mutation"],
@@ -407,10 +424,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 85 unique rules covering every expectation", () => {
+test("registry has 94 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(85);
-  expect(new Set(ids).size).toBe(85);
+  expect(ids.length).toBe(94);
+  expect(new Set(ids).size).toBe(94);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

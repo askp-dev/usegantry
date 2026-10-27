@@ -2,14 +2,19 @@
  * Scans `git log -p -50` for vendor secrets added in recent history. Shared by the worker
  * (source runs) and SEC-06's in-process fallback (compiled binaries, where the worker file isn't on disk).
  */
+import { createHash } from "node:crypto";
 import { SECRET_PATTERNS } from "../context/patterns";
+import { redact, redactUrl } from "../rules/helpers";
 
 export interface GitSecretHit {
   commit: string;
   file: string;
   patternId: string;
   name: string;
-  match: string;
+  /** sha256 of the matched value: the raw secret never leaves the worker (SEC-06 compares hashes with current env values). */
+  hash: string;
+  /** Redacted form for evidence. */
+  preview: string;
   severity: "CRITICAL" | "HIGH";
 }
 
@@ -37,9 +42,19 @@ export function scanDiff(diff: string): GitSecretHit[] {
         const m = p.re.exec(line);
         if (!m || seen.has(m[0])) continue;
         seen.add(m[0]);
-        hits.push({ commit, file, patternId: p.id, name: p.name, match: m[0], severity: p.severity ?? "CRITICAL" });
+        hits.push({
+          commit,
+          file,
+          patternId: p.id,
+          name: p.name,
+          hash: secretHash(m[0]),
+          preview: p.id === "db-url-password" ? redactUrl(m[0]) : redact(m[0]),
+          severity: p.severity ?? "CRITICAL",
+        });
       }
     }
   }
   return hits;
 }
+
+export const secretHash = (s: string) => createHash("sha256").update(s).digest("hex");

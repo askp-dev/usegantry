@@ -1,0 +1,16 @@
+name: Load test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: k6 run load/chat.k6.js
+        env:
+          BASE_URL: https://staging.northwind.example
