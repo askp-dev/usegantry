@@ -1,0 +1,6 @@
+description: Support chat regression suite
+prompts:
+  - file://evals/prompts/support.txt
+providers:
+  - openai:chat:gpt-4o-2024-11-20
+tests: file://evals/cases.yaml

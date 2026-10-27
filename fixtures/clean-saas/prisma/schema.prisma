@@ -13,6 +13,7 @@ model User {
   acceptedTermsVersion String?
   posts                Post[]
   resetTokens          PasswordResetToken[]
+  llmUsage             LlmUsage[]
   @@map("users")
 }
 
@@ -46,4 +47,16 @@ model AuditLog {
   targetId  String
   createdAt DateTime @default(now())
   @@map("audit_logs")
+}
+
+model LlmUsage {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model         String
+  promptVersion String
+  inputTokens   Int
+  outputTokens  Int
+  createdAt     DateTime @default(now())
+  @@map("llm_usage")
 }

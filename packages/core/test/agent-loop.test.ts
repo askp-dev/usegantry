@@ -48,6 +48,7 @@ const REPO_SCOPE = [
   "OPS-18",
   "IAC-04",
   "FIN-08",
+  "AI-08",
   "OPS-01",
   "DEP-01",
   "DEP-02",

@@ -16,18 +16,18 @@ Vector stores: Pinecone Systems, Inc. (US).
 
 | Model | Referenced at |
 |---|---|
-| `gpt-4o-mini` | lib/ai.ts:9 |
+| `gpt-4o-mini-2024-07-18` | lib/ai.ts:9 |
 
 ## Embedders
 
 | Model | Referenced at |
 |---|---|
-| `text-embedding-3-small` | lib/ai.ts:19 |
+| `text-embedding-3-small` | lib/ai.ts:20 |
 
 ## System prompts
 
 - lib/ai.ts:5
-- lib/ai.ts:11
+- lib/ai.ts:12
 
 ## Routes that call a model
 

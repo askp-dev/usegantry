@@ -6,7 +6,8 @@ const SYSTEM_PROMPT = "You are a paralegal assistant. Summarise the matter docum
 
 export async function summarise(text: string) {
   const res = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: "gpt-4o-mini-2024-07-18",
+    max_tokens: 800,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: text },

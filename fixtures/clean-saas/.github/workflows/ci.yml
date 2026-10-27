@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
+      - run: npx promptfoo@0.103.0 eval --fail-on-error
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       - run: npm run build
 
   staging:

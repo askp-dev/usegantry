@@ -1,0 +1,65 @@
+{
+  "version": "2026-10-26",
+  "note": "Moving model aliases per provider (AI-07). Refresh without code changes: add undated ids to `aliases`; `pinnedPatterns` win over everything.",
+  "providers": {
+    "openai": {
+      "aliases": [
+        "gpt-4o",
+        "gpt-4o-mini",
+        "chatgpt-4o-latest",
+        "gpt-4-turbo",
+        "gpt-4",
+        "gpt-3.5-turbo",
+        "gpt-4.1",
+        "gpt-4.1-mini",
+        "gpt-4.1-nano",
+        "gpt-4.5-preview",
+        "o1",
+        "o1-mini",
+        "o1-preview",
+        "o3",
+        "o3-mini",
+        "o3-pro",
+        "o4-mini",
+        "gpt-5",
+        "gpt-5-mini",
+        "gpt-5-nano",
+        "gpt-5-chat-latest",
+        "gpt-5.1",
+        "gpt-5.1-mini",
+        "gpt-5.2"
+      ]
+    },
+    "anthropic": {
+      "aliases": [
+        "claude-3-5-sonnet-latest",
+        "claude-3-5-haiku-latest",
+        "claude-3-7-sonnet-latest",
+        "claude-3-opus-latest",
+        "claude-sonnet-4-0",
+        "claude-opus-4-0",
+        "claude-opus-4-1",
+        "claude-sonnet-4-5",
+        "claude-haiku-4-5",
+        "claude-opus-4-5"
+      ]
+    },
+    "google": {
+      "aliases": [
+        "gemini-pro",
+        "gemini-1.5-pro",
+        "gemini-1.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-flash-latest",
+        "gemini-pro-latest"
+      ]
+    },
+    "mistral": {
+      "aliases": ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "codestral-latest", "open-mistral-nemo"]
+    }
+  },
+  "aliasPatterns": ["-latest$", "^chatgpt-"],
+  "pinnedPatterns": ["-\\d{4}-\\d{2}-\\d{2}$", "-\\d{8}$", "-\\d{3,4}$", "^ft:", "@\\d{8}$"]
+}

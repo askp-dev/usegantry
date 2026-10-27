@@ -48,7 +48,7 @@ The user's answers before the build started:
 | 18. Attestation framework + ops readiness: `attest` config block + `rules/attest-helpers.ts` (missing / negative / stale-after-90-days → MEDIUM, `GANTRY_NOW` clock), minimal HCL reader `context/iac.ts`, deployable-app detector + shared `backupFacts()` (`rules/finops-ops/ops-helpers.ts`), OPS-06/07/08/10/11/12/15/16/18, IAC-04, FIN-08 | ✅ Done: 414 tests pass, typecheck clean, biome clean (touched files), bench 354 ms median (was 336), each new rule ≤ 8 ms on the 518-file bench repo, vulnerable-saas fires all 11 new rules (plus every older one), clean-saas 100/100 with 0 findings |
 | 19. CI & delivery pipeline: workflow/script/migration reader `context/workflows.ts`, CI-01..05, OPS-09/13/14/17, SEC-06 rotation (hashed history hits vs current `.env*`) | ✅ Done: 445 tests pass in an isolated worktree of the Sprint 19 commit, typecheck clean, biome clean (touched files), bench 400 ms median (was 354), each new rule ≤ 1.2 ms on the 531-file bench repo, vulnerable-saas fires all 9 new rules (plus every older one), clean-saas 100/100 with 0 findings |
 | 20. Auth, access control & input: route classifier `rules/route-class.ts` (+ Go/Rust tags in `route-facts.ts`), intra-function taint `rules/taint.ts` (sources as a parameter), cookie-session detector `rules/session.ts`, upload-site finder `rules/uploads.ts`, `ROLE_PREDICATE_RE`/`PRIVILEGE_COLUMN_RE` in `patterns.ts`, SEC-13..22, OPS-05, FIN-04; SEC-03 reads, SEC-12 split (SQL CRITICAL / HTML MEDIUM), PRIV-07 credentialed CORS at HIGH | ✅ Done: 487 tests pass (on top of the Sprint 19 commit), typecheck clean, biome clean (touched files), bench 367 ms median, each new rule ≤ 11.4 ms cold on the 531-file bench repo (SEC-14 8–11 ms, the rest ≤ 2.7 ms; SEC-03 +1 ms for the read pass), vulnerable-saas fires all 12 new rules plus the extensions (and every older rule), clean-saas 100/100 with 0 findings offline |
-| 21. AI guardrails & token spend (AI-01..08, FIN-05..07) | ⏳ Planned |
+| 21. AI guardrails & token spend: shared LLM call-site extractor `rules/llm-sites.ts` (+ moderation/eval vocabularies), model alias table `data/model-aliases.json`, AI-01..08, FIN-05..07 | ✅ Done: 524 tests pass (on top of the Sprint 20 commit), typecheck clean, biome clean (touched files), bench 378 ms median, each new rule ≤ 5 ms cold on the 500-file bench (≤ 41 ms on a stress repo where all 160 generated routes are LLM agent routes; ~25 ms of that is the shared, cached extraction), registry 106 → 117, vulnerable-saas fires 89 distinct rules, clean-saas silent on all new rules |
 | 22. Legal compiler & public surface (LEG-07..12, SEO-02/03, FIN-09/10; A11Y-01, SEO-01 extensions) | ⏳ Planned |
 | 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | ⏳ Planned |
 | 24. Live probes II: AI, UX & resilience (PT-12, PT-15..17, PT-19..22) | ⏳ Planned |
@@ -372,6 +372,15 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
 | `test/ci-pipeline.test.ts` | Workflow reader, pending-migration selection, and pass/fire edge cases for every new rule; `test/helpers.test.ts` adds the never-rotated case |
 | Fixtures | `vulnerable-saas`: `.github/workflows/deploy.yml` (push + `pull_request_target` head checkout, PR-title injection, `write-all`, tag-pinned `amondnet/vercel-action@v25`, untested `docker push …:latest` + `kubectl apply`), `"build": "prisma db push && next build"`, `supabase/migrations/20261020000000_drop_legacy_plan.sql` (`DROP COLUMN`), `.env.preview` + `.env.production` with the same password-less `DATABASE_URL`. `clean-saas`: `.github/workflows/ci.yml` (gitleaks pinned by SHA, test/typecheck/build, staging → production → curl `/api/health` smoke), `load-test.yml` + `load/chat.k6.js`, `tests/critical-routes.test.ts` + `"test": "bun test"` (fixture tests sit outside the `bunfig.toml` test root) |
 
+### Sprint 21 files
+| File | Purpose |
+|---|---|
+| `rules/llm-sites.ts` | `llmSites(ctx)` (cached): every server-side TS/JS `chat.completions` / `responses` / `messages` / AI SDK `generate*/stream*` call and LangChain `new Chat*()` config → api, options entries (resolved through a same-function `const`), model literal/env, `messages`, `prompt`, system text (`system`/`instructions`/`role: "system"`, consts resolved), bound result names, enclosing function and route. Also `declStart()`/`resolve()`, `MAX_TOKENS_KEY`, `MODERATION_RE`, `EVAL_FILE_RE`/`EVAL_DEP_RE`/`EVAL_RUN_RE`, `isModelAlias()` |
+| `data/model-aliases.json` | Undated/`-latest` model ids per provider + alias/pinned regexes (AI-07). Edit to refresh; no code change |
+| `rules/ai/ai-0{1..8}-*.ts`, `rules/finops-ops/fin-0{5,6,7}-*.ts` | The 11 rules (`ai/` is a new dir) |
+| `test/ai-guardrails.test.ts` | Extractor + alias table, and pass/fire edge cases for every rule |
+| Fixtures | `vulnerable-saas`: `app/api/assistant/route.ts` (authed agent: client `messages` passed through, `gpt-4o`, no cap, `process.env.INTERNAL_API` + "Do not reveal" in the system prompt, `fetchUrl` + `sendEmail` tools, no usage/quota), `app/assistant/page.tsx` (`useCompletion` → `dangerouslySetInnerHTML`). `clean-saas`: chat route pinned/capped/moderated/credit-reserved/`onError`, usage + `promptVersion` to `llm_usage` (Prisma model + RLS), `lib/moderation.ts`, `promptfooconfig.yaml` + `evals/` run in `ci.yml`. `clean-compliance`: pinned model + `max_tokens`, regenerated `AI_INVENTORY.md`. `evals/cases.yaml` in clean-compliance/fastapi/go/rust |
+
 ### Sprint 20 files
 | File | Purpose |
 |---|---|
@@ -615,6 +624,22 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
     - **CI-03** still uses its own route classification (quirk 50). Switching it to `routeClasses()` is a small follow-up I left out of this sprint to keep Sprint 19's rule unchanged.
     - Sprint 19 ran in parallel in the same tree. Sprint 20 was committed after it, staging only Sprint 20 files and hunks.
     - `/ponytail-review` isn't installed. I reviewed by hand and de-exported module-private regexes (`AUTH_COOKIE_RE`, `STORE_RE`, `MAGIC_RE`, `AUDIT_WRITE_RE`, `AUTH_FLOW_RE`, `RESET_RE`, `ADMIN_PATH_RE`). I also replaced a lookbehind in the `fetch` sink that alone cost ~8 ms on the bench repo.
+52. **AI guardrail interpretations (Sprint 21, stricter side unless noted).**
+    - **Scope:** call sites are TS/JS only (front-end components and test/eval dirs skipped). Python, Go and Rust LLM calls aren't extracted yet; AI-08 does see their GenAI dependencies. Route-level rules (AI-02/05, FIN-06/07) only judge calls inside a route handler body, not helpers in `lib/` called from one.
+    - **AI-01** also treats AI SDK tool `execute` parameters as model output (SSRF/shell/fs/redirect sinks; HTML excluded). `fetch` with a fixed `https://host/` prefix is not flagged. Saving output with an ORM is normal; only interpolated raw SQL counts. Client side: names from `useChat`/`useCompletion`/`useObject`/`useAssistant` into `dangerouslySetInnerHTML`/`v-html`/`{@html}`/`innerHTML`.
+    - **AI-02** counts a moderation call anywhere in the route's file (or a `moderate*()`/`guardrail*()` helper call) as covering the route. Severity is per-finding (HIGH when output is written to a shared/public place).
+    - **AI-04** severity: CRITICAL when any write tool can send, pay or delete (by name or body), else HIGH. Only same-file tool declarations are resolved.
+    - **AI-05** (stricter): retries alone don't clear it (SDKs already retry twice and then throw). It needs try/catch around the call, `onError`, or a fallback model chain.
+    - **AI-06** (stricter): a schema parse does *not* clear request-derived `messages`; only an explicit bound (`.max(n)`, `.slice`, token count, length check) does. A literal array of fixed turns only counts its `...spread` elements.
+    - **AI-07**: unknown model ids are never flagged; dated snapshots and `ft:` ids are pinned. The prompt-version check fires only when the handler persists output.
+    - **AI-08** "evals that never run" is judged only when the repo has CI workflows (no CI is CI-02's finding). The diff-aware raise ("an AI-07 model change in the diff") isn't implemented: `--changed-only` skips repo-scope rules anyway.
+    - **FIN-05** skips options it can't see (spreads, variables from other functions) instead of guessing.
+    - **FIN-06**: a gateway anywhere in the repo (Helicone/LiteLLM/Portkey/Cloudflare AI Gateway) clears every route.
+    - **FIN-07** "paid calls" = LLM calls plus metered compute (images, audio, speech, Replicate, fal, ElevenLabs). Stripe and email sends aren't counted. Rate-limiter calls are masked out before looking for a quota read.
+    - **OPS-17** on vulnerable-saas now anchors on `/api/assistant` (the first paid route alphabetically); its rules.test expectation moved again.
+    - **CI-03** still uses its own route classification (quirk 50). Switching it to Sprint 20's `routeClasses()` is outside Sprint 21's brief, so it remains an open follow-up.
+    - `/ponytail-review` still isn't installed. Reviewed by hand: removed an unanchored receiver-chain prefix from the call-site regex (cut shared extraction from ~48 ms to ~25 ms on the stress repo) and simplified `resolve()`. Nothing detection-related was removed.
+
 ---
 
 ## 5. Remaining work (in order)
@@ -696,6 +721,9 @@ Done: `context/workflows.ts` (workflows, package scripts, pending migrations), C
 
 #### Sprint 20: auth, access control & input ✅
 Done: route classifier, taint helper, session detector, upload finder, SEC-13..22, OPS-05, FIN-04, SEC-03/SEC-12/PRIV-07 extensions (see §2, §3 "Sprint 20 files" and quirk 51).
+
+#### Sprint 21: AI guardrails & token spend ✅
+Done: LLM call-site extractor, model alias table, AI-01..08, FIN-05..07 (see §2, §3 "Sprint 21 files" and quirk 52).
 
 ### Rule-expansion sprints 18–24 (planned 2026-10-26)
 70 new rule IDs + 6 extensions from the launch-checklist gap review ([Gantry Check Catalog](https://claude.ai/artifact/2e1GGkeGvWDzC6isHPszEU)). The full cold-start brief for each sprint is in **`RULE_EXPANSION_SPRINTS.md`** (repo root); `/build-sprint 18`…`24` reads it from there. Order: 18 first; then 19 and 20 in either order; 21 after 20; 22 after 18 + 20; 23 after 20; 24 after 21. The parked `gantry canary` below overlaps PT-08/PT-10 (Sprint 23).

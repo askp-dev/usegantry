@@ -246,7 +246,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   ],
   "OPS-13": [[".github/workflows/deploy.yml", "only pushed as `ghcr.io/vibe-saas/worker:latest`"]],
   "OPS-14": [[".env.preview", "same database as .env.production"]],
-  "OPS-17": [["app/api/auth/reset/route.ts", "no k6, Artillery, Locust"]],
+  "OPS-17": [["app/api/assistant/route.ts", "no k6, Artillery, Locust"]],
   "BAAS-01": [
     ["convex/notes.ts", "export const list = query"],
     ["convex/notes.ts", "export const remove = mutation"],
@@ -402,6 +402,23 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   ],
   "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
   "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
+  "AI-01": [
+    ["app/api/assistant/route.ts", "model output `url` used as a request URL"],
+    ["app/assistant/page.tsx", "model output `completion` rendered as raw HTML"],
+  ],
+  "AI-02": [["app/api/assistant/route.ts", "POST /api/assistant: no moderation"]],
+  "AI-03": [["app/api/assistant/route.ts", "`process.env.INTERNAL_API` interpolated"]],
+  "AI-04": [["app/api/assistant/route.ts", "holds write tools: sendEmail"]],
+  "AI-05": [["app/api/chat/route.ts", "no try/catch, onError or fallback model"]],
+  "AI-06": [["app/api/assistant/route.ts", "messages `messages` from the request body"]],
+  "AI-07": [["app/api/chat/route.ts", "model `gpt-4o` is a moving alias"]],
+  "AI-08": [["app/api/assistant/route.ts", "no promptfoo / Braintrust"]],
+  "FIN-05": [
+    ["app/api/chat/route.ts", "no max_tokens"],
+    ["app/api/assistant/route.ts", "no max_tokens"],
+  ],
+  "FIN-06": [["app/api/assistant/route.ts", "usage not stored per user"]],
+  "FIN-07": [["app/api/assistant/route.ts", "no credit/quota/plan-limit read"]],
 };
 
 let vuln: RepoContext;
@@ -463,10 +480,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 106 unique rules covering every expectation", () => {
+test("registry has 117 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(106);
-  expect(new Set(ids).size).toBe(106);
+  expect(ids.length).toBe(117);
+  expect(new Set(ids).size).toBe(117);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

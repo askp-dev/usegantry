@@ -2,6 +2,14 @@ import type { RuleDefinition } from "../context/types";
 // Agent / MCP config (2)
 import { mcp01HardcodedCreds } from "./agent/mcp-01-hardcoded-creds";
 import { mcp02UnpinnedServers } from "./agent/mcp-02-unpinned-servers";
+import { ai01OutputSink } from "./ai/ai-01-output-sink";
+import { ai02NoModeration } from "./ai/ai-02-no-moderation";
+import { ai03SystemPromptSecrets } from "./ai/ai-03-system-prompt-secrets";
+import { ai04UntrustedInstructions } from "./ai/ai-04-untrusted-instructions";
+import { ai05NoModelFallback } from "./ai/ai-05-no-model-fallback";
+import { ai06UnboundedHistory } from "./ai/ai-06-unbounded-history";
+import { ai07UnpinnedModel } from "./ai/ai-07-unpinned-model";
+import { ai08NoEvals } from "./ai/ai-08-no-evals";
 // BaaS & edge databases (5)
 import { baas01ConvexAuth } from "./baas/baas-01-convex-auth";
 import { baas02FirestoreRules } from "./baas/baas-02-firestore-rules";
@@ -42,6 +50,9 @@ import { fin01InfiniteLoop } from "./finops-ops/fin-01-infinite-loop";
 import { fin02AgentLoopCap } from "./finops-ops/fin-02-agent-loop-cap";
 import { fin03UnboundedQuery } from "./finops-ops/fin-03-unbounded-query";
 import { fin04UnboundedFileUpload } from "./finops-ops/fin-04-unbounded-file-upload";
+import { fin05NoOutputTokenCap } from "./finops-ops/fin-05-no-output-token-cap";
+import { fin06NoTokenAttribution } from "./finops-ops/fin-06-no-token-attribution";
+import { fin07NoUserQuota } from "./finops-ops/fin-07-no-user-quota";
 import { fin08ProviderBudgets } from "./finops-ops/fin-08-provider-budgets";
 import { ops01HealthEndpoint } from "./finops-ops/ops-01-health-endpoint";
 import { ops02DbPooler } from "./finops-ops/ops-02-db-pooler";
@@ -229,6 +240,18 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   sec22TlsDisabled,
   ops05AuditTrail,
   fin04UnboundedFileUpload,
+  // AI guardrails & token spend (11)
+  ai01OutputSink,
+  ai02NoModeration,
+  ai03SystemPromptSecrets,
+  ai04UntrustedInstructions,
+  ai05NoModelFallback,
+  ai06UnboundedHistory,
+  ai07UnpinnedModel,
+  ai08NoEvals,
+  fin05NoOutputTokenCap,
+  fin06NoTokenAttribution,
+  fin07NoUserQuota,
   // Compliance profiles (10, profile-only)
   hipaa01NonBaaVendor,
   hipaa02PhiAuditLog,
