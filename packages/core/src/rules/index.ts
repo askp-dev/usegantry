@@ -41,12 +41,14 @@ import { a11y01InteractiveDom } from "./finops-ops/a11y-01-interactive-dom";
 import { fin01InfiniteLoop } from "./finops-ops/fin-01-infinite-loop";
 import { fin02AgentLoopCap } from "./finops-ops/fin-02-agent-loop-cap";
 import { fin03UnboundedQuery } from "./finops-ops/fin-03-unbounded-query";
+import { fin04UnboundedFileUpload } from "./finops-ops/fin-04-unbounded-file-upload";
 import { fin08ProviderBudgets } from "./finops-ops/fin-08-provider-budgets";
 import { ops01HealthEndpoint } from "./finops-ops/ops-01-health-endpoint";
 import { ops02DbPooler } from "./finops-ops/ops-02-db-pooler";
 import { ops03SwallowedErrors } from "./finops-ops/ops-03-swallowed-errors";
 import { ops04EnvValidator } from "./finops-ops/ops-04-env-validator";
 // Ops readiness + attestation (Sprint 18)
+import { ops05AuditTrail } from "./finops-ops/ops-05-audit-trail";
 import { ops06ErrorTracking } from "./finops-ops/ops-06-error-tracking";
 import { ops07UptimeMonitoring } from "./finops-ops/ops-07-uptime-monitoring";
 import { ops08PerformanceMonitoring } from "./finops-ops/ops-08-performance-monitoring";
@@ -101,6 +103,16 @@ import { sec09WalletDrain } from "./security/sec-09-wallet-drain";
 import { sec10MassAssignment } from "./security/sec-10-mass-assignment";
 import { sec11SsrfRedirect } from "./security/sec-11-ssrf-redirect";
 import { sec12SqlXss } from "./security/sec-12-sql-xss";
+import { sec13Csrf } from "./security/sec-13-csrf";
+import { sec14InputValidation } from "./security/sec-14-input-validation";
+import { sec15AuthThrottling } from "./security/sec-15-auth-throttling";
+import { sec16UploadValidation } from "./security/sec-16-upload-validation";
+import { sec17MissingRoleCheck } from "./security/sec-17-missing-role-check";
+import { sec18UnauthRead } from "./security/sec-18-unauth-read";
+import { sec19SessionConfig } from "./security/sec-19-session-config";
+import { sec20ResetTokens } from "./security/sec-20-reset-tokens";
+import { sec21EmailVerification } from "./security/sec-21-email-verification";
+import { sec22TlsDisabled } from "./security/sec-22-tls-disabled";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -204,6 +216,19 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   ops13RollbackPath,
   ops14StagingEnvironment,
   ops17LoadTest,
+  // Auth, access control & input handling (12)
+  sec13Csrf,
+  sec14InputValidation,
+  sec15AuthThrottling,
+  sec16UploadValidation,
+  sec17MissingRoleCheck,
+  sec18UnauthRead,
+  sec19SessionConfig,
+  sec20ResetTokens,
+  sec21EmailVerification,
+  sec22TlsDisabled,
+  ops05AuditTrail,
+  fin04UnboundedFileUpload,
   // Compliance profiles (10, profile-only)
   hipaa01NonBaaVendor,
   hipaa02PhiAuditLog,

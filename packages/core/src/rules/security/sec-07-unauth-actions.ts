@@ -1,5 +1,6 @@
 import { AUTH_ASSERTION_RE, DB_MUTATION_RE, PAID_SDK_CALL_RE } from "../../context/patterns";
 import { defineRule, type Emit, isWebhookRoute, MUTATING_METHODS, routeBody } from "../helpers";
+import { routeClasses } from "../route-class";
 import { eachRoute, type SysRouteFacts } from "../systems/route-facts";
 
 /** Auth helpers that throw / redirect on failure by convention, so the call itself enforces. */
@@ -16,6 +17,8 @@ export const sec07UnauthActions = defineRule(
       ctx,
       (r) => {
         if (!MUTATING_METHODS.has(r.method) || isWebhookRoute(ctx, r)) return;
+        // Login / signup / reset are public by design; SEC-15 and SEC-20 check them instead.
+        if (routeClasses(ctx, r).has("auth-flow")) return;
         const { ci, a, b, fn } = routeBody(ctx, r);
         const body = ci.slice(a, b, "masked");
         const mut = [DB_MUTATION_RE, PAID_SDK_CALL_RE].map((re) => body.search(re)).filter((i) => i >= 0);

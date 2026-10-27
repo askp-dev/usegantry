@@ -100,3 +100,14 @@ export const PII_FIELD_NAMES =
   "email|phone|phoneNumber|phone_number|ip|ipAddress|ip_address|address|street|ssn|dob|dateOfBirth|date_of_birth|fullName|full_name|lastName|last_name";
 /** A whole user-like record serialized or spread. */
 export const PII_RECORD = "(?:user|profile|customer|account|member|currentUser)";
+
+/**
+ * Authorization (not authentication) predicates: role / permission checks (Sprint 20, SEC-17 / OPS-05).
+ * Clerk `has({ role })` / `protect({ role })`, CASL `can(`, Django `is_staff`, `requireAdmin`…
+ */
+export const ROLE_PREDICATE_RE =
+  /\bis_?[Aa]dmin\b|\bisSuperAdmin\b|\b(?:role|roles|userRole|user_role)\s*(?:===|!==|==|!=|in\b)|\.role\s*(?:===|!==|==|!=)|\broles?\s*\.\s*(?:includes|has|some|indexOf)\s*\(|\bhas\s*\(\s*\{|\bcan\s*\(|\bability\.can\b|\bauthorize\s*\(|\bprotect\s*\(\s*\{|\bprotect\s*\(\s*\(?\s*has\b|\bis_staff\b|\bis_superuser\b|\brequire(?:Admin|Role|Permission|Staff)\w*\s*\(|\bassert(?:Admin|Role|Permission)\w*\s*\(|\b(?:check|has|ensure)(?:Permission|Role|Admin|Access)\w*\s*\(|\badminProcedure\b|@permission_required|\buser_passes_test\b|\bpermissions?\s*\.\s*(?:includes|has|some)\s*\(|\bisOwner\s*\(|\bgetRole\s*\(/;
+
+/** Columns that grant privilege: writing them is an authorization decision. */
+export const PRIVILEGE_COLUMN_RE =
+  /^(?:role|roles|is_?admin|isAdmin|is_staff|is_superuser|isSuperAdmin|plan|tier|permissions?|subscription_?tier|subscriptionTier|access_?level|accessLevel)$/;

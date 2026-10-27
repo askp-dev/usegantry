@@ -19,7 +19,7 @@ _Generated 2026-10-26 from the [Gantry Check Catalog](https://claude.ai/artifact
 |---|---|---|---|---|---|
 | 18 ✅ | Attestation framework + ops readiness | 11 | 0 | M | None |
 | 19 ✅ | CI & delivery pipeline | 9 | 1 | M | Sprint 18 (CI-01 lets push protection be attested; CI-02 reuses the deployable-app detector) |
-| 20 | Auth, access control & input handling | 12 | 3 | L | None, but Sprint 23's probes target what these rules find |
+| 20 ✅ | Auth, access control & input handling | 12 | 3 | L | None, but Sprint 23's probes target what these rules find |
 | 21 | AI guardrails & token spend | 11 | 0 | L | Sprint 20 (`taint.ts`) |
 | 22 | Legal compiler & public surface | 10 | 2 | M | Sprint 18 (attestation for LEG-09; IAC-04 for LEG-12), Sprint 20 (SEC-22 for LEG-12) |
 | 23 | Live probes I: web security | 9 | 0 | L | Sprint 20 (probe targets come from SEC-12/13/14/16/20/21 findings and route classes) |

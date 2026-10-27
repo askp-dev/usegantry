@@ -72,6 +72,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["supabase/migrations/20240101000000_init.sql", "search_path"],
   ],
   "SEC-03": [
+    ["app/api/posts/[id]/route.ts", "`post.findFirst` keyed only on a route param"],
     ["app/actions.ts", "prisma.post.delete"],
     ["app/actions.ts", "prisma.post.update"],
     ["app/api/posts/[id]/route.ts", "params.id"],
@@ -157,7 +158,10 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   "PRIV-04": [["app/layout.tsx", "posthog.init"]],
   "PRIV-05": [["app/api/chat/route.ts", "chat.completions.create"]],
   "PRIV-06": [["supabase/migrations/20240101000000_init.sql", "user-scoped PII tables"]],
-  "PRIV-07": [["next.config.js", "Strict-Transport-Security"]],
+  "PRIV-07": [
+    ["next.config.js", "Strict-Transport-Security"],
+    ["server.ts", "origin: true"],
+  ],
   "LEG-01": [["package.json", "axois"]],
   "LEG-02": [["package.json", "ffmpeg-static"]],
   "LEG-03": [
@@ -242,7 +246,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   ],
   "OPS-13": [[".github/workflows/deploy.yml", "only pushed as `ghcr.io/vibe-saas/worker:latest`"]],
   "OPS-14": [[".env.preview", "same database as .env.production"]],
-  "OPS-17": [["app/api/chat/route.ts", "no k6, Artillery, Locust"]],
+  "OPS-17": [["app/api/auth/reset/route.ts", "no k6, Artillery, Locust"]],
   "BAAS-01": [
     ["convex/notes.ts", "export const list = query"],
     ["convex/notes.ts", "export const remove = mutation"],
@@ -363,6 +367,41 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["handlers/orders.go", "context.Background()"],
     ["internal/admin.go", "context.TODO()"],
   ],
+  "SEC-13": [
+    ["app/api/admin/users/route.ts", "PATCH /api/admin/users: session via the `session` cookie"],
+    ["app/api/upload/route.ts", "POST /api/upload"],
+  ],
+  "SEC-14": [
+    ["app/api/posts/route.ts", "`body` reaches a database write"],
+    ["app/api/admin/users/route.ts", "`userId` reaches a database write"],
+    ["app/api/proxy/route.ts", "`target` reaches an outbound request"],
+  ],
+  "SEC-15": [
+    ["app/api/auth/login/route.ts", "POST /api/auth/login: no rate limit"],
+    ["app/api/auth/reset/route.ts", "POST /api/auth/reset: no rate limit"],
+  ],
+  "SEC-16": [["app/api/upload/route.ts", "the storage path is built from the client filename"]],
+  "SEC-17": [
+    ["app/api/admin/users/route.ts", "GET /api/admin/users is an admin route"],
+    ["app/api/admin/users/route.ts", "writes the `role` column"],
+  ],
+  "SEC-18": [
+    ["app/api/documents/route.ts", "reads `documents` (owned via owner_id)"],
+    ["app/api/posts/route.ts", "reads `Post` (owned via authorId)"],
+  ],
+  "SEC-19": [["app/api/auth/login/route.ts", "`session` cookie set without httpOnly, secure, sameSite"]],
+  "SEC-20": [
+    ["app/api/auth/reset/route.ts", "non-cryptographic source"],
+    ["app/api/auth/reset/route.ts", "token stored with no expiry"],
+    ["app/api/auth/reset/route.ts", "different response for an unknown email"],
+  ],
+  "SEC-21": [["supabase/config.toml", "enable_confirmations = false"]],
+  "SEC-22": [
+    ["lib/pg.ts", "TLS certificate verification disabled"],
+    [".env.local", "DATABASE_URL=postgresql://postgres:****@db.abcdefghijklmnop.supabase.co:5432/postgres (no sslmode)"],
+  ],
+  "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
+  "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
 };
 
 let vuln: RepoContext;
@@ -424,10 +463,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 94 unique rules covering every expectation", () => {
+test("registry has 106 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(94);
-  expect(new Set(ids).size).toBe(94);
+  expect(ids.length).toBe(106);
+  expect(new Set(ids).size).toBe(106);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 
