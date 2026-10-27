@@ -201,8 +201,37 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["app/page.tsx", "<div onClick"],
     ["app/page.tsx", "<img"],
     ["app/page.tsx", "<input"],
+    ["app/page.tsx", "<video autoplay>"],
+    ["app/page.tsx", "positive tabIndex"],
+    ["app/globals.css", "no :focus-visible"],
   ],
-  "SEO-01": [["app/layout.tsx", "robots.txt"]],
+  "SEO-01": [
+    ["app/layout.tsx", "robots.txt"],
+    ["app/layout.tsx", "apple-touch-icon"],
+  ],
+  "SEO-02": [["app/layout.tsx", "no application/ld+json"]],
+  "SEO-03": [["app/layout.tsx", 'content="noindex"']],
+  "FIN-09": [
+    ["app/page.tsx", '<img src="/hero.png"'],
+    ["public/hero.png", "2.0 MB PNG"],
+  ],
+  "FIN-10": [
+    ["app/pricing/page.tsx", 'cache: "no-store"'],
+    ["app/pricing/page.tsx", "force-dynamic"],
+    ["app/api/posts/route.ts", "public, no Cache-Control"],
+  ],
+  "LEG-07": [["legal/privacy-policy.md", "never says how long data is kept"]],
+  "LEG-08": [["legal/privacy-policy.md", "response timeframe"]],
+  "LEG-09": [
+    ["gantry.config.json", "Stripe, Inc."],
+    ["gantry.config.json", "attest.dpas.openai"],
+  ],
+  "LEG-10": [
+    ["package.json", "axois@^1.7.0: no license declared"],
+    ["package.json", "public Docker image"],
+  ],
+  "LEG-11": [["app/layout.tsx", "PostHog is not listed"]],
+  "LEG-12": [["legal/privacy-policy.md", "encrypted at rest"]],
   "OPS-06": [
     ["package.json", "no Sentry"],
     ["app/api/chat/route.ts", "console logging only"],
@@ -480,10 +509,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 117 unique rules covering every expectation", () => {
+test("registry has 127 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(117);
-  expect(new Set(ids).size).toBe(117);
+  expect(ids.length).toBe(127);
+  expect(new Set(ids).size).toBe(127);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

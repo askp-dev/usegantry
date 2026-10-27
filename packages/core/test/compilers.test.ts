@@ -39,7 +39,14 @@ describe("legal compiler", () => {
     const root = copy("fixtures/vulnerable-saas");
     const ctx = await buildRepoContext(root, { config: { offline: true } });
     const { changes, manifest } = compileLegalDocs(ctx, { apply: true });
-    expect(changes.map((c) => c.path).sort()).toEqual(["legal/eula.md", "legal/privacy-policy.md", "legal/terms.md", "lib/legal-version.ts"]);
+    // vulnerable-saas pushes a Docker image, so the compiler also generates its notices file (LEG-10).
+    expect(changes.map((c) => c.path).sort()).toEqual([
+      "THIRD_PARTY_NOTICES.md",
+      "legal/eula.md",
+      "legal/privacy-policy.md",
+      "legal/terms.md",
+      "lib/legal-version.ts",
+    ]);
     const policy = readFileSync(join(root, "legal/privacy-policy.md"), "utf8");
     expect(policy).toContain("We use Stripe to process payments."); // user content preserved
     expect(policy).toContain("<!-- GANTRY:AUTO:SUBPROCESSORS -->");
@@ -51,6 +58,9 @@ describe("legal compiler", () => {
     const after = await audit(root, { config: { offline: true }, ruleIds: ["LEG-04", "LEG-06"] });
     expect(after.findings.filter((f) => f.ruleId === "LEG-06" && f.file.endsWith("eula.md"))).toEqual([]);
     expect(after.findings.filter((f) => f.ruleId === "LEG-04")).toEqual([]);
+    // the RETENTION / COOKIES blocks and the notices file clear LEG-07's policy check, LEG-11 and LEG-10's MEDIUM
+    const legal = await audit(root, { config: { offline: true }, ruleIds: ["LEG-07", "LEG-10", "LEG-11"] });
+    expect(legal.findings.map((f) => `${f.ruleId} ${f.severity}`)).toEqual(["LEG-10 HIGH"]);
 
     // idempotent: recompiling an unchanged stack writes nothing
     const again = compileLegalDocs(await buildRepoContext(root, { config: { offline: true } }), { apply: true });
@@ -105,7 +115,7 @@ describe("certificate", () => {
     const res = generateCertificate(r, { outDir: root, ...SECRET });
     expect(res.payload.overallScore).toBe(100);
     // DEP-01/02 are skipped offline (no advisory cache), so they're not certified as passed.
-    expect(res.payload.passedRules.length).toBe(104);
+    expect(res.payload.passedRules.length).toBe(114);
     expect(res.payload.passedRules).not.toContain("DEP-01");
     const fragment = res.url.split("#")[1];
     expect(verifyCertificate(fragment, res.publicKey)?.overallScore).toBe(100);
@@ -128,7 +138,7 @@ describe("certificate", () => {
 
   test("payload lists failed rules", async () => {
     const r = await audit("fixtures/vulnerable-saas", { config: { offline: true } });
-    expect(buildPayload(r).failedRules.length).toBe(89);
+    expect(buildPayload(r).failedRules.length).toBe(99);
   });
 
   test("renderPdf escapes parentheses", () => {
@@ -159,7 +169,7 @@ describe("vendor pack & SARIF", () => {
     expect(mm).toContain("-.->");
     const sarif = toSarif(r) as any;
     expect(sarif.version).toBe("2.1.0");
-    expect(sarif.runs[0].tool.driver.rules.length).toBe(117);
+    expect(sarif.runs[0].tool.driver.rules.length).toBe(127);
     expect(sarif.runs[0].results.length).toBe(r.findings.length);
     expect(sarif.runs[0].results[0]).toMatchObject({ level: "error", locations: [{ physicalLocation: { region: { startLine: expect.any(Number) } } }] });
   });

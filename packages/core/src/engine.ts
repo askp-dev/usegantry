@@ -61,23 +61,30 @@ export async function runAudit(ctx: RepoContext, opts: AuditOptions = {}): Promi
     if (out.advisoriesAsOf) asOf.push(out.advisoriesAsOf);
     return out;
   };
-  const results = await Promise.all(
-    rules.map(async (r) => {
-      const t = performance.now();
-      try {
-        return collect(r, await r.run(ctx));
-      } catch (e) {
-        if (e instanceof RuleSkipped) {
-          skipped.set(e.message, [...(skipped.get(e.message) ?? []), r.id]);
-          return collect(r, e.findings);
-        }
-        errors.push({ ruleId: r.id, message: e instanceof Error ? e.message : String(e) });
-        return [];
-      } finally {
-        timings[`rule:${r.id}`] = Math.round((performance.now() - t) * 100) / 100;
+  const runOne = async (r: RuleDefinition, prior?: Finding[]) => {
+    const t = performance.now();
+    try {
+      return collect(r, await r.run(ctx, prior));
+    } catch (e) {
+      if (e instanceof RuleSkipped) {
+        skipped.set(e.message, [...(skipped.get(e.message) ?? []), r.id]);
+        return collect(r, e.findings);
       }
-    }),
-  );
+      errors.push({ ruleId: r.id, message: e instanceof Error ? e.message : String(e) });
+      return [];
+    } finally {
+      timings[`rule:${r.id}`] = Math.round((performance.now() - t) * 100) / 100;
+    }
+  };
+  const main = rules.filter((r) => !r.after);
+  const results = await Promise.all(main.map((r) => runOne(r)));
+  // Post-pass rules (LEG-12) read the main pass's findings; when a dependency didn't run (`ruleIds`), they run it themselves.
+  const ran = new Set(main.map((r) => r.id));
+  for (const r of rules.filter((r) => r.after)) {
+    const deps = r.after as string[];
+    const prior = deps.every((id) => ran.has(id)) ? results.flat().filter((f) => deps.includes(f.ruleId) && !isSuppressed(ctx, f)) : undefined;
+    results.push(await runOne(r, prior));
+  }
   const seen = new Set<string>();
   let suppressed = 0;
   const findings: Finding[] = [];

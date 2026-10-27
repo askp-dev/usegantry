@@ -60,6 +60,28 @@ export function defineRule(meta: Meta, body: (ctx: RepoContext, emit: Emit, info
   };
 }
 
+/**
+ * A rule that reads other rules' findings (`after`). The engine runs it after the main pass with those findings as `prior`;
+ * run on its own (tests, `ruleIds`), it runs the `after` rules itself first.
+ */
+export function definePostRule(
+  meta: Meta & { after: string[] },
+  body: (ctx: RepoContext, emit: Emit, prior: Finding[]) => void | Promise<void>,
+): RuleDefinition {
+  return {
+    ...meta,
+    async run(ctx, prior) {
+      if (!prior) {
+        const { ALL_STATIC_RULES } = await import("./index");
+        const deps = ALL_STATIC_RULES.filter((r) => meta.after.includes(r.id));
+        prior = (await Promise.all(deps.map((r) => Promise.resolve(r.run(ctx)).catch(() => [])))).flat().filter((f) => !isSuppressed(ctx, f));
+      }
+      const seen = prior;
+      return defineRule(meta, (c, emit) => body(c, emit, seen)).run(ctx);
+    },
+  };
+}
+
 /** `// gantry-ignore SEC-03` (or legacy `preflight-ignore`) (any comment syntax) on the finding's line or the line above, or config.ignoreRules. */
 export function isSuppressed(ctx: RepoContext, f: Finding): boolean {
   if (ctx.config.ignoreRules.includes(f.ruleId)) return true;

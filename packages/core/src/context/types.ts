@@ -269,6 +269,16 @@ export interface RepoContext {
   partial?: boolean;
   /** Vector-DB and cache client calls (lazy, see `context/data-queries.ts`). */
   dataQueries: DataQuery[];
+  /** Image files with byte size and header dimensions (lazy, see `context/images.ts`; empty on partial builds). */
+  images: ImageAsset[];
+}
+
+export interface ImageAsset {
+  path: string;
+  bytes: number;
+  format: "png" | "jpeg" | "webp" | "gif" | "avif" | "ico" | "svg" | "other";
+  width?: number;
+  height?: number;
 }
 
 export interface DataQuery {
@@ -296,8 +306,10 @@ export interface RuleDefinition {
   scope?: "file" | "repo";
   /** Opt-in rule: runs only when one of these profiles is active (`--profile airgap`, config `profiles`). */
   profiles?: string[];
+  /** Post-pass rule: reads these rules' findings, so the engine runs it after the main pass and hands them over as `prior`. */
+  after?: string[];
   /** Rules return findings; severity on a finding may be overridden per-finding. */
-  run: (ctx: RepoContext) => RuleOutput | Promise<RuleOutput>;
+  run: (ctx: RepoContext, prior?: Finding[]) => RuleOutput | Promise<RuleOutput>;
 }
 
 /** Findings plus optional side information a rule that ran wants on the report. */
@@ -367,6 +379,12 @@ export interface LegalManifest {
   subprocessors: DetectedSubprocessor[];
   piiCategories: Array<{ category: string; fields: string[]; tables: string[] }>;
   clauses: LegalClause[];
+  /** Tables that need a retention period, with the cleanup the code runs (RETENTION block, LEG-07). */
+  retention?: Array<{ table: string; period?: string; scheduled: boolean }>;
+  /** Analytics, replay and ad trackers the code loads (COOKIES block, LEG-11). */
+  trackers?: string[];
+  /** In-app data-subject request route, if any (DSR block, LEG-08). */
+  dsrRoute?: string | null;
   documents: Record<string, string>; // relPath -> full compiled content
 }
 

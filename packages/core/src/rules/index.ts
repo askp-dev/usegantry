@@ -54,6 +54,8 @@ import { fin05NoOutputTokenCap } from "./finops-ops/fin-05-no-output-token-cap";
 import { fin06NoTokenAttribution } from "./finops-ops/fin-06-no-token-attribution";
 import { fin07NoUserQuota } from "./finops-ops/fin-07-no-user-quota";
 import { fin08ProviderBudgets } from "./finops-ops/fin-08-provider-budgets";
+import { fin09UnoptimizedImages } from "./finops-ops/fin-09-unoptimized-images";
+import { fin10MissingCaching } from "./finops-ops/fin-10-missing-caching";
 import { ops01HealthEndpoint } from "./finops-ops/ops-01-health-endpoint";
 import { ops02DbPooler } from "./finops-ops/ops-02-db-pooler";
 import { ops03SwallowedErrors } from "./finops-ops/ops-03-swallowed-errors";
@@ -77,6 +79,8 @@ import { pay01WebhookIdempotency } from "./finops-ops/pay-01-webhook-idempotency
 import { pay02CreditRace } from "./finops-ops/pay-02-credit-race";
 import { pay03ChurnLifecycle } from "./finops-ops/pay-03-churn-lifecycle";
 import { seo01LaunchMeta } from "./finops-ops/seo-01-launch-meta";
+import { seo02StructuredData } from "./finops-ops/seo-02-structured-data";
+import { seo03ProdNoindex } from "./finops-ops/seo-03-prod-noindex";
 // Infra (3)
 import { iac01PublicDataPorts } from "./infra/iac-01-public-data-ports";
 import { iac02RootContainer } from "./infra/iac-02-root-container";
@@ -89,6 +93,12 @@ import { leg03ClickwrapSchema } from "./legal/leg-03-clickwrap-schema";
 import { leg04SubprocessorDrift } from "./legal/leg-04-subprocessor-drift";
 import { leg05LegalRoutes } from "./legal/leg-05-legal-routes";
 import { leg06AiDisclaimer } from "./legal/leg-06-ai-disclaimer";
+import { leg07RetentionSchedule } from "./legal/leg-07-retention-schedule";
+import { leg08DsrPath } from "./legal/leg-08-dsr-path";
+import { leg09DpaOnRecord } from "./legal/leg-09-dpa-on-record";
+import { leg10LicenseNotices } from "./legal/leg-10-license-notices";
+import { leg11CookieTrackers } from "./legal/leg-11-cookie-trackers";
+import { leg12ContradictedClaims } from "./legal/leg-12-contradicted-claims";
 // Pillar 2: Data Protection & Privacy Engineering (7)
 import { priv01PiiLogs } from "./privacy/priv-01-pii-logs";
 import { priv02DeletionCascade } from "./privacy/priv-02-deletion-cascade";
@@ -192,6 +202,12 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   leg04SubprocessorDrift,
   leg05LegalRoutes,
   leg06AiDisclaimer,
+  leg07RetentionSchedule,
+  leg08DsrPath,
+  leg09DpaOnRecord,
+  leg10LicenseNotices,
+  leg11CookieTrackers,
+  leg12ContradictedClaims,
   // FinOps, Payments, Ops & A11y (12)
   fin01InfiniteLoop,
   fin02AgentLoopCap,
@@ -205,6 +221,10 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   ops04EnvValidator,
   a11y01InteractiveDom,
   seo01LaunchMeta,
+  seo02StructuredData,
+  seo03ProdNoindex,
+  fin09UnoptimizedImages,
+  fin10MissingCaching,
   // Ops readiness & attestation (11)
   ops06ErrorTracking,
   ops07UptimeMonitoring,

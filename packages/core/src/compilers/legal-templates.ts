@@ -2,7 +2,18 @@
  * Starter legal templates. NOT LEGAL ADVICE: they're scaffolding for a lawyer to review.
  * `{{key}}` placeholders are filled from LegalManifest; GANTRY:AUTO blocks are regenerated on every compile.
  */
-export const AUTO_BLOCKS = ["SUBPROCESSORS", "PII_TABLE", "AI_SCHEDULE", "NO_TRAINING", "PCI", "ERASURE", "VERSION_META"] as const;
+export const AUTO_BLOCKS = [
+  "SUBPROCESSORS",
+  "PII_TABLE",
+  "AI_SCHEDULE",
+  "NO_TRAINING",
+  "PCI",
+  "ERASURE",
+  "DSR",
+  "RETENTION",
+  "COOKIES",
+  "VERSION_META",
+] as const;
 export type AutoBlock = (typeof AUTO_BLOCKS)[number];
 
 const block = (b: AutoBlock) => `<!-- GANTRY:AUTO:${b} -->\n<!-- /GANTRY:AUTO:${b} -->`;
@@ -34,9 +45,19 @@ ${block("NO_TRAINING")}
 
 ${block("PCI")}
 
+## Data retention
+
+${block("RETENTION")}
+
+## Cookies and trackers
+
+${block("COOKIES")}
+
 ## Your rights
 
 ${block("ERASURE")}
+
+${block("DSR")}
 
 ## Changes
 
