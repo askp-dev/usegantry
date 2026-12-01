@@ -1,13 +1,11 @@
 #!/usr/bin/env bun
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { compileAiInventory } from "../compilers/ai-inventory";
 import { CentralSignError, signCentrally } from "../compilers/central-sign";
 import { buildPayload, CertificateBlockedError, generateCertificate } from "../compilers/cert-generator";
 import { writeChecklist } from "../compilers/checklist-writer";
-import { compileLegalDocs, writeChanges } from "../compilers/legal-compiler";
 import { LEGAL_DISCLAIMER } from "../compilers/legal-templates";
-import { compileSafeHarbor } from "../compilers/safe-harbor";
+import { syncLegal } from "../compilers/legal-sync";
 import { buildSbom, writeVendorPack } from "../compilers/vendor-pack";
 import { loadAdvisories } from "../context/advisories";
 import { buildRepoContext } from "../context/builder";
@@ -115,20 +113,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
     case "legal": {
       const ctx = await buildRepoContext(path, { config });
-      const { manifest, changes: legalChanges } = compileLegalDocs(ctx, { apply: flags.sync === true });
-      const harbor = compileSafeHarbor(ctx, { apply: flags.sync === true });
-      // eu-ai-act also compiles AI_INVENTORY.md (agency tier, like every profile).
-      const aiAct = ctx.config.profiles?.includes("eu-ai-act");
-      if (aiAct) requireFeature("profiles");
-      const inventory = aiAct ? writeChanges(ctx, compileAiInventory(ctx), flags.sync === true) : [];
-      const changes = [...legalChanges, ...harbor.changes, ...inventory];
+      const { manifest, changes, skipped } = syncLegal(ctx, { apply: flags.sync === true });
       console.log(`${color.bold("Legal manifest")} v${manifest.version} · stack hash ${manifest.stackHash} · ${manifest.subprocessors.length} sub-processors`);
       if (!changes.length) console.log(color.green("Legal docs are up to date."));
       for (const c of changes) {
         if (flags.sync) console.log(`${color.green("✔ wrote")} ${c.path}`);
         else process.stdout.write(c.diff);
       }
-      for (const s of harbor.skipped) console.log(color.amber(`skipped ${s.path}: ${s.reason}`));
+      for (const s of skipped) console.log(color.amber(`skipped ${s.path}: ${s.reason}`));
       if (!flags.sync && changes.length) console.log(color.dim("Dry run. Re-run with --sync to write these changes."));
       console.log(color.amber(`⚠ ${LEGAL_DISCLAIMER}`));
       return 0;

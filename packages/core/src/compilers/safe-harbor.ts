@@ -21,7 +21,7 @@ const PAGE_FILE =
   /^(?:src\/)?app\/(.*?)\/?(?:page|layout)\.(?:[jt]sx?|mdx)$|^(?:src\/)?pages\/(?!api\/|_)(.+?)\.(?:[jt]sx?|mdx)$|^src\/routes\/(.*?)\/?\+(?:page|layout)(?:\.server)?\.(?:svelte|[jt]s)$|^app\/routes\/([^/]+?)\.[jt]sx?$/;
 const ROBOTS_ROUTE = /(^|\/)(src\/)?app\/robots\.(ts|js)$|(^|\/)routes\/robots\.txt\/\+server\.[tj]s$/;
 
-interface SafeHarborResult {
+export interface SafeHarborResult {
   changes: LegalChange[];
   skipped: Array<{ path: string; reason: string }>;
 }

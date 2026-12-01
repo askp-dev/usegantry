@@ -3,7 +3,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Server, ServerWebSocket } from "bun";
 import { CertificateBlockedError, generateCertificate } from "../compilers/cert-generator";
-import { compileLegalDocs } from "../compilers/legal-compiler";
+import { syncLegal } from "../compilers/legal-sync";
 import { LEGAL_DISCLAIMER } from "../compilers/legal-templates";
 import { buildDataFlowMermaid, writeVendorPack } from "../compilers/vendor-pack";
 import { buildRepoContext } from "../context/builder";
@@ -114,11 +114,12 @@ export function startUiServer(opts: UiServerOptions): Server<WsData> {
       case "/api/legal/preview":
       case "/api/legal/apply": {
         const apply = pathname.endsWith("apply");
-        const { manifest, changes } = compileLegalDocs(await ctxOf(), { apply });
+        const { manifest, changes, skipped } = syncLegal(await ctxOf(), { apply });
         return json({
           manifest,
           applied: apply,
           changes: changes.map((c) => ({ path: c.path, diff: c.diff })),
+          skipped,
           disclaimer: LEGAL_DISCLAIMER,
         });
       }
