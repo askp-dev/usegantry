@@ -4,7 +4,7 @@
  * (2026-07-28, `server/discover`). Logs go to stderr only; stdout carries protocol frames.
  */
 import { resolve } from "node:path";
-import { compileLegalDocs } from "../compilers/legal-compiler";
+import { syncLegal } from "../compilers/legal-sync";
 import { buildRepoContext } from "../context/builder";
 import { changedScope } from "../context/changed";
 import { loadConfig } from "../context/config";
@@ -70,16 +70,16 @@ export const TOOLS: ToolDef[] = [
   {
     name: "sync_stack_legal_docs",
     description:
-      "Compile privacy policy / EULA / terms from the detected stack. Dry-run by default (returns unified diffs); pass sync=true to write. Templates are not legal advice.",
+      "Compile privacy policy / EULA / terms plus SECURITY.md, security.txt, robots.txt and ai.txt from the detected stack. Dry-run by default (returns unified diffs); pass sync=true to write. Templates are not legal advice.",
     feature: "legal",
     inputSchema: { type: "object", properties: { ...pathArg, sync: { type: "boolean" } }, additionalProperties: false },
     async run(args, root) {
       const ctx = await buildRepoContext(root, { config: { offline: true } });
-      const { manifest, changes } = compileLegalDocs(ctx, { apply: args.sync === true });
+      const { manifest, changes, skipped } = syncLegal(ctx, { apply: args.sync === true });
       const head = `Legal manifest v${manifest.version} (stack ${manifest.stackHash}), ${manifest.subprocessors.length} sub-processors. ${changes.length ? (args.sync ? "Wrote" : "Would change") : "No changes"}: ${changes.map((c) => c.path).join(", ")}`;
       return {
-        text: `${head}\n\n${args.sync ? "" : changes.map((c) => c.diff).join("\n")}\nNot legal advice: have a lawyer review.`,
-        structured: { manifest: { ...manifest, documents: undefined }, changes: changes.map(({ path, diff }) => ({ path, diff })) },
+        text: `${head}\n${skipped.map((s) => `skipped ${s.path}: ${s.reason}`).join("\n")}\n${args.sync ? "" : changes.map((c) => c.diff).join("\n")}\nNot legal advice: have a lawyer review.`,
+        structured: { manifest: { ...manifest, documents: undefined }, changes: changes.map(({ path, diff }) => ({ path, diff })), skipped },
       };
     },
   },

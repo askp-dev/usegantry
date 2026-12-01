@@ -23,7 +23,7 @@ jobs:
       contents: read
       issues: write
     env:
-      GANTRY_VERSION: "0.1.2"
+      GANTRY_VERSION: "0.1.4"
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

@@ -190,36 +190,40 @@ describe("install.sh", () => {
         return new Response("not found", { status: 404 });
       },
     });
-  const install = (base: string, dir: string) =>
-    Bun.spawnSync(["sh", SCRIPT], { env: { ...process.env, GANTRY_DOWNLOAD_BASE: base, GANTRY_INSTALL_DIR: dir } });
+  // Async spawn: spawnSync blocks this process's event loop, so the stub server above can't answer (deadlocks on Bun 1.3+).
+  const install = async (base: string, dir: string) => {
+    const p = Bun.spawn(["sh", SCRIPT], { env: { ...process.env, GANTRY_DOWNLOAD_BASE: base, GANTRY_INSTALL_DIR: dir }, stdout: "pipe", stderr: "pipe" });
+    const [stdout, stderr, exitCode] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+    return { exitCode, stdout, stderr };
+  };
 
-  test("installs when the checksum matches", () => {
+  test("installs when the checksum matches", async () => {
     const srv = serve(`${shaHex}  ${asset}\n${"0".repeat(64)}  gantry-other\n`);
     try {
       const dir = tmp();
-      const r = install(`http://127.0.0.1:${srv.port}`, dir);
+      const r = await install(`http://127.0.0.1:${srv.port}`, dir);
       expect(r.exitCode).toBe(0);
       expect(readFileSync(join(dir, "gantry"), "utf8")).toBe(bin);
-      expect(r.stdout.toString()).toContain("Go/Rust");
+      expect(r.stdout).toContain("Go/Rust");
     } finally {
       srv.stop(true);
     }
   });
 
-  test("refuses a checksum mismatch, a missing entry and a non-https base", () => {
+  test("refuses a checksum mismatch, a missing entry and a non-https base", async () => {
     for (const sums of [`${"0".repeat(64)}  ${asset}\n`, `${shaHex}  gantry-other\n`]) {
       const srv = serve(sums);
       try {
         const dir = tmp();
-        const r = install(`http://127.0.0.1:${srv.port}`, dir);
+        const r = await install(`http://127.0.0.1:${srv.port}`, dir);
         expect(r.exitCode).not.toBe(0);
         expect(existsSync(join(dir, "gantry"))).toBe(false);
       } finally {
         srv.stop(true);
       }
     }
-    const r = install("http://evil.example", tmp());
+    const r = await install("http://evil.example", tmp());
     expect(r.exitCode).not.toBe(0);
-    expect(r.stderr.toString()).toContain("non-https");
+    expect(r.stderr).toContain("non-https");
   });
 });

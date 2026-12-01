@@ -61,6 +61,39 @@ only `contents: read` + `issues: write` and never commits. The report JSON it re
 `AuditReport`; the fields it relies on are `findings[]`, `notices[]` (`kind: "info"` = a count, otherwise a skip)
 and `advisoriesAsOf`.
 
+## Daily live-site check: `canary`
+
+`gantry canary <url> --json` checks a deployed site for drift and prints:
+
+```jsonc
+{
+  "tool": "gantry-canary",
+  "version": "0.1.4",
+  "url": "https://app.com/",
+  "finalUrl": "https://www.app.com/",          // after same-site redirects (apex ↔ www, subdomains)
+  "checkedAt": "2026-12-01T06:41:00.000Z",
+  "status": 200,
+  "tls": { "authorized": true, "validTo": "Feb 27 06:12:01 2027 GMT", "daysLeft": 87, "issuer": "Let's Encrypt", "subject": "app.com" },
+  "headers": { "strict-transport-security": "max-age=63072000", "content-security-policy": null, "...": "..." },
+  "findings": [ /* Finding, ruleId CAN-01..CAN-05, file = the URL checked */ ],
+  "skipped": [ "CAN-02" ],                      // checks that couldn't run (why is in notices): neither passed nor failed
+  "notices": [ "..." ],                         // checks that couldn't run, error pages, off-site redirects
+  "error": "..."                                // only when the site didn't answer at all; nothing else was checked
+}
+```
+
+Rules: `CAN-01` certificate expired or untrusted (CRITICAL), expiring within 7 days (HIGH) or within `--min-days`
+(default 21, MEDIUM); `CAN-02` site on plain http (CRITICAL) or http:// not redirecting to https:// (HIGH); `CAN-03`
+HSTS missing or `max-age=0` (HIGH) or under 180 days (MEDIUM); `CAN-04` no enforcing CSP (MEDIUM); `CAN-05` no
+frame protection or `nosniff` (MEDIUM); a CSP `frame-ancestors` directive decides framing when present (`*` or a bare
+scheme like `https:` counts as none), and `X-Frame-Options` only counts without one. If a broken certificate stops
+the page loading, the report has the `CAN-01` finding with CAN-02..05 in `skipped` rather than an `error`. Exit 0 when
+clean or MEDIUM only, 1 on CRITICAL/HIGH, 2 on a bad URL or an unreachable site. It sends only GETs with no cookies, tokens or body, plus one TLS handshake.
+
+`gantry init --ci` also writes `.github/workflows/gantry-canary.yml`, which runs it daily against the repository
+variable `GANTRY_CANARY_URL` (the job is skipped until that is set) and keeps **one** issue labelled
+`gantry-canary` open while anything fails, and closes it only on a run where every check ran and passed. It needs only `issues: write` and never commits.
+
 ## `roast`: public and shareable
 
 ```jsonc

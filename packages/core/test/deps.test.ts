@@ -154,7 +154,8 @@ describe("DEP-01", () => {
 describe("DEP-02", () => {
   test("fresh releases are HIGH; unpublished or compromised ones are CRITICAL; old ones pass", async () => {
     stub = installAdvisoryStub({
-      ages: { "fresh-lib@2.0.0": 1, "hijacked@1.0.1": 2 },
+      // 1.2, not 1: the rule reads Date.now() before the stubbed fetch, so an exact 1-day age can read as 0.99 days.
+      ages: { "fresh-lib@2.0.0": 1.2, "hijacked@1.0.1": 2 },
       gone: ["pulled-lib@3.1.4"],
       deprecated: { "hijacked@1.0.1": "This version was published by a compromised maintainer account" },
     });

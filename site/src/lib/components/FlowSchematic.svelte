@@ -86,17 +86,19 @@
     </div>
   </div>
 
-  <div bind:this={frame} class="drawing-grid overflow-x-auto border-2 border-ink">
+  <!-- Focusable so keyboard users can scroll the wide drawing on narrow screens (and stop the auto-pan). -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div bind:this={frame} class="drawing-grid overflow-x-auto border-2 border-ink" tabindex="0" role="region" aria-label="Data flow drawing, scrolls sideways">
     {#key run}
       <svg viewBox="0 0 1200 340" class="block w-full min-w-[820px]" role="img" aria-labelledby="flow-title flow-desc">
         <title id="flow-title">How a Gantry scan flows</title>
         <desc id="flow-desc">
           A local folder, a GitHub repo or an AI agent feeds one repo context ({facts.join(", ")}). The context rises through the tower to four stations:
           {stations.map((st) => `${st.name} ${st.call}`).join(", ")}. The calls become a report, agent fix prompts, SARIF for code scanning and a clearance
-          certificate. Everything runs on your machine.
+          certificate. Your source code stays on your machine; only package names are looked up in public registries, and --offline turns that off.
         </desc>
 
-        <!-- Machine boundary: nothing leaves it. -->
+        <!-- Machine boundary: source code never leaves it (registry lookups send package names only; --offline stops them). -->
         <rect x="8" y="8" width="1184" height="324" class="boundary" />
         <text x="20" y="324" class="lbl muted">Your machine · 0 B code uploaded</text>
 
@@ -182,7 +184,7 @@
     {/key}
   </div>
   <figcaption class="text-[12px] text-ink-3">
-    The same scan as the board below: three ways in, one repo context, four stations, four outputs. Nothing leaves your machine.
+    The same scan as the board below: three ways in, one repo context, four stations, four outputs. Your code never leaves your machine; <code>--offline</code> also skips the package-registry lookups.
   </figcaption>
 </figure>
 

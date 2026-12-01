@@ -24,6 +24,7 @@
     ["gantry clear [path] [--allow-blocked]", "Launch Clearance Certificate (HTML + PDF) and vendor pack (SBOM, data-flow diagram). Refuses while blocked unless you pass --allow-blocked."],
     ["gantry badge [path] [--cert <url>]", "Writes .gantry/badge.svg and prints a README snippet."],
     ["gantry attack --target <url> [path]", "Six non-destructive live probes against routes the scan found. Loopback only unless --allow-remote."],
+    ["gantry canary <https://your-site> [--json] [--min-days 21]", "Daily drift check of the live site: certificate expiry, http to https redirect, HSTS, CSP and frame headers. Plain GETs only. Exit 1 on anything critical or high."],
     ["gantry ui [path] [--port 4400]", "Mission Control in your browser on 127.0.0.1."],
     ["gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--pre-commit] [--no-hooks]", "MCP config, agent rules, gantry.config.json, stop hooks and a baseline. Without --agent it wires the agents whose folders already exist (else Claude Code + Cursor). Safe to re-run."],
     ["gantry hook <stop|pre-commit> [path] --agent <name>", "Hook entry point used by init."],
@@ -60,6 +61,8 @@
 <svelte:head>
   <title>Docs · Gantry</title>
   <meta name="description" content="Install Gantry, run it in CI and wire it into Claude Code or Cursor." />
+  <meta property="og:title" content="Docs · Gantry" />
+  <meta property="og:description" content="Install Gantry, run it in CI and wire it into Claude Code or Cursor." />
 </svelte:head>
 
 <div class="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[220px_1fr]">
@@ -165,7 +168,7 @@
 
     <section id="privacy" class="flex scroll-mt-24 flex-col gap-4">
       <h2 class="display text-[26px]">What leaves your machine</h2>
-      <p>Scans are local. <span class="font-mono text-[13px]">check</span> and <span class="font-mono text-[13px]">roast</span> on a URL download a snapshot from GitHub; your token goes only to api.github.com. The legal rule that checks for hallucinated packages queries the npm and PyPI registries unless you pass <span class="font-mono text-[13px]">--offline</span>. The dependency rules (DEP-01, DEP-02) send package names and exact versions, never code, to OSV.dev, the CISA KEV feed, deps.dev and PyPI, and cache the answers for 24 hours in <span class="font-mono text-[13px]">.gantry/advisories/</span>. Local, git and private-registry packages, scoped names Gantry can't confirm as public, anything matching <span class="font-mono text-[13px]">privatePackages</span> and <span class="font-mono text-[13px]">GOPRIVATE</span> modules are never sent. <span class="font-mono text-[13px]">check</span> on a URL stays offline unless you add <span class="font-mono text-[13px]">--online</span>. Only the official workflow sends anything to Gantry: the result summary to sign, never your code.</p>
+      <p>Scans are local. <span class="font-mono text-[13px]">check</span> and <span class="font-mono text-[13px]">roast</span> on a URL download a snapshot from GitHub; your token goes only to api.github.com. The legal rule that checks for hallucinated packages queries the npm and PyPI registries unless you pass <span class="font-mono text-[13px]">--offline</span>. The dependency rules (DEP-01, DEP-02) send package names and exact versions, never code, to OSV.dev, the CISA KEV feed, deps.dev and PyPI, and cache the answers for 24 hours in <span class="font-mono text-[13px]">.gantry/advisories/</span>. Local, git and private-registry packages, scoped names Gantry can't confirm as public, anything matching <span class="font-mono text-[13px]">privatePackages</span> and <span class="font-mono text-[13px]">GOPRIVATE</span> modules are never sent. <span class="font-mono text-[13px]">check</span> on a URL stays offline unless you add <span class="font-mono text-[13px]">--online</span>. <span class="font-mono text-[13px]">attack</span> and <span class="font-mono text-[13px]">canary</span> send requests only to the URL you give them. Only the official workflow sends anything to Gantry: the result summary to sign, never your code.</p>
     </section>
   </article>
 </div>

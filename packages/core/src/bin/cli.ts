@@ -1,13 +1,11 @@
 #!/usr/bin/env bun
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { compileAiInventory } from "../compilers/ai-inventory";
 import { CentralSignError, signCentrally } from "../compilers/central-sign";
 import { buildPayload, CertificateBlockedError, generateCertificate } from "../compilers/cert-generator";
 import { writeChecklist } from "../compilers/checklist-writer";
-import { compileLegalDocs, writeChanges } from "../compilers/legal-compiler";
+import { syncLegal } from "../compilers/legal-sync";
 import { LEGAL_DISCLAIMER } from "../compilers/legal-templates";
-import { compileSafeHarbor } from "../compilers/safe-harbor";
 import { buildSbom, writeVendorPack } from "../compilers/vendor-pack";
 import { loadAdvisories } from "../context/advisories";
 import { buildRepoContext } from "../context/builder";
@@ -31,6 +29,7 @@ Usage:
   gantry roast <https://github.com/owner/repo[/tree/ref] | path> [--json] [--out card.svg]
   gantry badge [path] [--cert <verify-url>]
   gantry attack --target <url> [path]
+  gantry canary <https://your-site> [--json] [--min-days 21]   (live TLS-expiry, HTTPS, HSTS, CSP and frame-header check; plain GETs only)
   gantry ui [path] [--port 4400]
   gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--no-hooks] [--pre-commit]
   gantry hook <stop|pre-commit> [path] [--agent claude|cursor|windsurf|antigravity|codex]   (agent hooks; reads the event JSON on stdin)
@@ -46,7 +45,11 @@ export function parseArgs(argv: string[]): { cmd: string; path: string; position
     const a = rest[i];
     if (!a.startsWith("--")) positional.push(a);
     else if (a.includes("=")) flags[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
-    else if (["--target", "--port", "--out", "--agent", "--profile", "--cert", "--only"].includes(a) && rest[i + 1] && !rest[i + 1].startsWith("--"))
+    else if (
+      ["--target", "--port", "--out", "--agent", "--profile", "--cert", "--only", "--min-days"].includes(a) &&
+      rest[i + 1] &&
+      !rest[i + 1].startsWith("--")
+    )
       flags[a.slice(2)] = rest[++i];
     else flags[a.slice(2)] = true;
   }
@@ -62,6 +65,7 @@ const MODULES = {
   hooks: () => import("../hooks"),
   "bin/mcp": () => import("./mcp"),
   "check/cli": () => import("../check/cli"),
+  "pentest/canary": () => import("../pentest/canary"),
 } as const;
 
 async function delegate(
@@ -115,20 +119,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
     case "legal": {
       const ctx = await buildRepoContext(path, { config });
-      const { manifest, changes: legalChanges } = compileLegalDocs(ctx, { apply: flags.sync === true });
-      const harbor = compileSafeHarbor(ctx, { apply: flags.sync === true });
-      // eu-ai-act also compiles AI_INVENTORY.md (agency tier, like every profile).
-      const aiAct = ctx.config.profiles?.includes("eu-ai-act");
-      if (aiAct) requireFeature("profiles");
-      const inventory = aiAct ? writeChanges(ctx, compileAiInventory(ctx), flags.sync === true) : [];
-      const changes = [...legalChanges, ...harbor.changes, ...inventory];
+      const { manifest, changes, skipped } = syncLegal(ctx, { apply: flags.sync === true });
       console.log(`${color.bold("Legal manifest")} v${manifest.version} · stack hash ${manifest.stackHash} · ${manifest.subprocessors.length} sub-processors`);
       if (!changes.length) console.log(color.green("Legal docs are up to date."));
       for (const c of changes) {
         if (flags.sync) console.log(`${color.green("✔ wrote")} ${c.path}`);
         else process.stdout.write(c.diff);
       }
-      for (const s of harbor.skipped) console.log(color.amber(`skipped ${s.path}: ${s.reason}`));
+      for (const s of skipped) console.log(color.amber(`skipped ${s.path}: ${s.reason}`));
       if (!flags.sync && changes.length) console.log(color.dim("Dry run. Re-run with --sync to write these changes."));
       console.log(color.amber(`⚠ ${LEGAL_DISCLAIMER}`));
       return 0;
@@ -161,6 +159,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         return 2;
       }
       return delegate("pentest/runner", { path, flags });
+    case "canary":
+      requireFeature("canary");
+      return delegate("pentest/canary", { path, flags, target: positional[0] ?? "" });
     case "ui":
       return delegate("server/ui-server", { path, flags });
     case "init":
@@ -189,7 +190,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
 if (import.meta.main) {
   main().then(
-    (code) => process.exit(code),
+    // Set the exit code and let the process end on its own: process.exit() cut a big `--json` report piped to
+    // another process off mid-string while the pipe write was still pending (seen on Bun 1.3+).
+    (code) => {
+      process.exitCode = code;
+    },
     (e) => {
       console.error(color.red(`gantry: ${e instanceof Error ? e.message : e}`));
       process.exit(2);
