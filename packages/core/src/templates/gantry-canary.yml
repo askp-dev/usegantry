@@ -27,7 +27,7 @@ jobs:
     permissions:
       issues: write
     env:
-      GANTRY_VERSION: "0.1.2"
+      GANTRY_VERSION: "0.1.4"
       CANARY_URL: ${{ vars.GANTRY_CANARY_URL }}
     steps:
       - uses: oven-sh/setup-bun@v2

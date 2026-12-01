@@ -68,7 +68,7 @@ and `advisoriesAsOf`.
 ```jsonc
 {
   "tool": "gantry-canary",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "url": "https://app.com/",
   "finalUrl": "https://www.app.com/",          // after same-site redirects (apex ↔ www, subdomains)
   "checkedAt": "2026-12-01T06:41:00.000Z",
