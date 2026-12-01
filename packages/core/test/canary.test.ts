@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { main, readTlsCertificate, renderCanaryText, runCanary, type TlsInfo } from "../src/pentest/canary";
+import { frameAncestors, main, readTlsCertificate, renderCanaryText, runCanary, type TlsInfo } from "../src/pentest/canary";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const inDays = (d: number) => new Date(NOW.getTime() + d * 86_400_000).toUTCString();
@@ -115,6 +115,50 @@ describe("runCanary on a production-style https site", () => {
     const off = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
     expect(off.notices.join(" ")).toContain("another site");
     expect(off.finalUrl).toBe("https://app.example/");
+
+    // A parent domain is another site, above all across a public suffix like github.io.
+    mockFetch({
+      "https://tenant.github.io/": { status: 301, headers: { location: "https://github.io/" } },
+      "https://github.io/": { headers: GOOD },
+      "http://tenant.github.io/": { status: 301, headers: { location: "https://tenant.github.io/" } },
+    });
+    const parent = await runCanary("https://tenant.github.io", { now: NOW, readTls: tlsOk() });
+    expect(parent.finalUrl).toBe("https://tenant.github.io/");
+    expect(parent.notices.join(" ")).toContain("another site");
+
+    // A host under the original one is still the same site.
+    mockFetch({
+      "https://app.example/": { status: 301, headers: { location: "https://eu.app.example/" } },
+      "https://eu.app.example/": { headers: GOOD },
+      "http://app.example/": { status: 301, headers: { location: "https://app.example/" } },
+    });
+    expect((await runCanary("https://app.example", { now: NOW, readTls: tlsOk() })).finalUrl).toBe("https://eu.app.example/");
+  });
+
+  test("frame-ancestors is parsed: `*` or a bare scheme allows any site and overrides X-Frame-Options", async () => {
+    expect(frameAncestors("default-src 'self'; frame-ancestors 'none'")).toMatchObject({ present: true, restrictive: true });
+    expect(frameAncestors("frame-ancestors 'self' https://partner.example")).toMatchObject({ present: true, restrictive: true });
+    expect(frameAncestors("frame-ancestors *")).toMatchObject({ present: true, restrictive: false });
+    expect(frameAncestors("frame-ancestors https:")).toMatchObject({ present: true, restrictive: false });
+    expect(frameAncestors("default-src 'self'; report-uri https://r.example/frame-ancestors")).toMatchObject({ present: false });
+    expect(frameAncestors("default-src 'self', frame-ancestors 'none'")).toMatchObject({ present: true, restrictive: true });
+    expect(frameAncestors(null)).toMatchObject({ present: false, restrictive: false });
+
+    const route = (headers: Record<string, string>) =>
+      mockFetch({
+        "https://app.example/": { headers: { ...GOOD, ...headers } },
+        "http://app.example/": { status: 301, headers: { location: "https://app.example/" } },
+      });
+    route({ "content-security-policy": "default-src 'self'; frame-ancestors *", "x-frame-options": "DENY" });
+    const star = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
+    expect(ids(star)).toEqual(["CAN-05:MEDIUM"]);
+    expect(star.findings[0].title).toContain("allows any site");
+
+    route({ "content-security-policy": "default-src 'self'; report-uri https://r.example/frame-ancestors" });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk() }))).toEqual(["CAN-05:MEDIUM"]);
+
+    route({ "content-security-policy": "default-src 'self'; report-uri https://r.example/frame-ancestors", "x-frame-options": "DENY" });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk() }))).toEqual([]);
   });
 
   test("plain-http public site is critical; closed port 80 is fine", async () => {
@@ -145,6 +189,32 @@ describe("runCanary on a production-style https site", () => {
     const r = await runCanary("https://down.example", { now: NOW, readTls: tlsOk() });
     expect(r.error).toContain("did not answer");
     expect(r.findings).toEqual([]);
+
+    const noTls = async (): Promise<TlsInfo> => {
+      throw new Error("connect ECONNREFUSED");
+    };
+    const dead = await runCanary("https://down.example", { now: NOW, readTls: noTls });
+    expect(dead.error).toContain("did not answer");
+    expect(dead.findings).toEqual([]);
+    expect(dead.skipped).toEqual([]);
+  });
+
+  test("a broken certificate that makes the page fail to load is CAN-01, not 'unreachable'", async () => {
+    mockFetch({}); // fetch rejects the handshake, as it does for an expired or self-signed certificate
+    const expired = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(-3) });
+    expect(expired.error).toBeUndefined();
+    expect(ids(expired)).toEqual(["CAN-01:CRITICAL"]);
+    expect(expired.skipped).toEqual(["CAN-02", "CAN-03", "CAN-04", "CAN-05"]);
+    expect(expired.notices.join(" ")).toContain("only the certificate was checked");
+    expect(renderCanaryText(expired)).toContain("CAN-04 not checked");
+
+    const mismatch = async (): Promise<TlsInfo> => ({ authorized: false, authorizationError: "ERR_TLS_CERT_ALTNAME_INVALID", validTo: inDays(40) });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: mismatch }))).toEqual(["CAN-01:CRITICAL"]);
+
+    // A certificate that is merely close to expiry doesn't explain the failure, so it stays an error.
+    const soon = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(5) });
+    expect(soon.error).toContain("did not answer");
+    expect(soon.findings).toEqual([]);
   });
 
   test("rejects non-http URLs and URLs with credentials", async () => {

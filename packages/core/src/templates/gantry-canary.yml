@@ -60,7 +60,10 @@ jobs:
             if [ -n "$open" ]; then gh issue edit "$open" --body-file body.md
             else gh issue create --title "Gantry canary: the live site needs attention" --label gantry-canary --body-file body.md
             fi
-          elif [ -n "$open" ]; then
+          elif [ -n "$open" ] && [ "$(jq '.skipped | length' "$report")" -eq 0 ]; then
             gh issue close "$open" --comment "Resolved: certificate, HTTPS and security headers all pass again."
+          elif [ -n "$open" ]; then
+            # Some checks could not run today, so a clean result doesn't prove the issue is fixed. Leave it open.
+            jq -r '"Issue left open: not checked today: \(.skipped | join(", "))."' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           cat body.md >> "$GITHUB_STEP_SUMMARY"
