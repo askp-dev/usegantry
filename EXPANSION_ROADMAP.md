@@ -1,4 +1,4 @@
-# `EXPANSION_ROADMAP.md` — Scaling Preflight Across Languages, Databases & Industries
+# `EXPANSION_ROADMAP.md` — Scaling Gantry Across Languages, Databases & Industries
 
 ## 1. Expanding the Database & Vector Store Layer
 
@@ -27,7 +27,7 @@
 
 ## 2. Multi-Language & Framework Expansion (`@ast-grep/napi`)
 
-Because `@ast-grep/napi` natively compiles Tree-sitter grammars for **Python, Go, Rust, C#, C++, Java, Kotlin, Swift, and Ruby**, extending Preflight to new backend languages only requires mapping each language's AST node patterns into `ctx.routes` and `ctx.dependencies`.
+Because `@ast-grep/napi` natively compiles Tree-sitter grammars for **Python, Go, Rust, C#, C++, Java, Kotlin, Swift, and Ruby**, extending Gantry to new backend languages only requires mapping each language's AST node patterns into `ctx.routes` and `ctx.dependencies`.
 
 ### A. Python AI & Data Backends (FastAPI, Django, Flask, LangChain, LlamaIndex)
 
@@ -84,7 +84,7 @@ Because `@ast-grep/napi` natively compiles Tree-sitter grammars for **Python, Go
 
 ## 4. Vertical Compliance & Regulated Industry Packs (Monetization Add-Ons)
 
-Instead of bloating the base CLI for indie hackers, offer **Switchable Compliance Profiles** (`npx preflight scan --profile hipaa` or `--profile legal-privilege`) for agencies and consultants building for regulated industries:
+Instead of bloating the base CLI for indie hackers, offer **Switchable Compliance Profiles** (`gantry scan --profile hipaa` or `--profile legal-privilege`) for agencies and consultants building for regulated industries:
 
 | Compliance Profile | Target Customer | Automated AST + Schema + Legal Checks Included |
 | --- | --- | --- |

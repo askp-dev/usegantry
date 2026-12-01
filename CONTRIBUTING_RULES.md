@@ -4,7 +4,7 @@ By standardizing every rule around a strict, stateless contract, contributors ca
 
 ---
 
-# `CONTRIBUTING_RULES.md` — Extending Preflight AI with New Rules & Probes
+# `CONTRIBUTING_RULES.md` — Extending Gantry with New Rules & Probes
 
 ## 1. The 4 Architectural Laws for Rule Authors
 
@@ -183,12 +183,12 @@ describe("FIN-04: Unbounded File Upload", () => {
 
 ## 6. Drop-In Meta-Prompt for LLMs (`AGENTS.md` / `CLAUDE.md` Rule Generator)
 
-When you want **Claude Code**, **Cursor**, **OpenCode**, or **Gemini** to generate a batch of new rules for Preflight autonomously, paste this exact system prompt into the agent:
+When you want **Claude Code**, **Cursor**, **OpenCode**, or **Gemini** to generate a batch of new rules for Gantry autonomously, paste this exact system prompt into the agent:
 
 ```markdown
-# SYSTEM PROMPT: Preflight AI Rule Authoring Agent
+# SYSTEM PROMPT: Gantry Rule Authoring Agent
 
-You are building a new deterministic rule for Preflight AI (`packages/core/src/rules/`).
+You are building a new deterministic rule for Gantry (`packages/core/src/rules/`).
 Follow this exact 4-step checklist:
 
 1. **Create the Rule File:**
