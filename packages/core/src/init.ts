@@ -12,6 +12,7 @@ import { audit } from "./engine";
 import { requireFeature } from "./entitlements";
 import { BASELINE, writeBaseline } from "./hooks";
 import ADVISORIES_WORKFLOW from "./templates/gantry-advisories.yml" with { type: "text" };
+import CANARY_WORKFLOW from "./templates/gantry-canary.yml" with { type: "text" };
 
 /** `manual` = user-level config Gantry won't write into `$HOME`; `reason` carries the snippet to paste. */
 export type InitAction = { path: string; action: "created" | "updated" | "unchanged" | "skipped" | "manual"; reason?: string };
@@ -263,6 +264,8 @@ export function initProject(root: string, opts: { ci?: boolean; hooks?: boolean;
       [".github/workflows/gantry.yml", WORKFLOW],
       // Daily DEP-01/02 re-check: one issue, never a commit.
       [".github/workflows/gantry-advisories.yml", ADVISORIES_WORKFLOW],
+      // Daily live-site check: skipped until the repo sets the GANTRY_CANARY_URL variable; one issue, never a commit.
+      [".github/workflows/gantry-canary.yml", CANARY_WORKFLOW],
     ] as const) {
       if (read(wf) !== null) out.push({ path: wf, action: "skipped", reason: "workflow already exists" });
       else put(wf, body, null);
@@ -298,6 +301,8 @@ export async function main({ path, flags }: { path: string; flags: Record<string
   const actions = initProject(path, { ci: flags.ci === true, hooks, preCommit: flags["pre-commit"] === true, agents });
   actions.push(...(await initSafeHarbor(path)));
   if (hooks) actions.push(await initBaseline(path));
+  const canary = actions.find((a) => a.path === ".github/workflows/gantry-canary.yml" && a.action === "created");
+  if (canary) canary.reason = "runs once you set the GANTRY_CANARY_URL repo variable to your live site";
   for (const a of actions) console.log(`${a.action.padEnd(9)} ${a.path}${a.reason ? `  (${a.reason})` : ""}`);
   return 0;
 }

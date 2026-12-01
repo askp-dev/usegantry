@@ -53,6 +53,12 @@ describe("initProject", () => {
     expect(adv).toContain("gantry scan . --only DEP-01,DEP-02 --json");
     expect(adv).toContain(`GANTRY_VERSION: "${VERSION}"`);
     expect(adv).not.toMatch(/contents:\s*write|git push|git commit/);
+    // Daily live-site canary: skipped until the repo variable is set, issue-only, same pinned release.
+    const canary = read(root, ".github/workflows/gantry-canary.yml");
+    expect(canary).toContain('gantry canary "$CANARY_URL" --json');
+    expect(canary).toContain("if: ${{ vars.GANTRY_CANARY_URL != '' }}");
+    expect(canary).toContain(`GANTRY_VERSION: "${VERSION}"`);
+    expect(canary).not.toMatch(/contents:\s*write|git push|git commit/);
   });
 
   test("idempotent: a second run changes nothing", () => {

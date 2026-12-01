@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 import { CentralSignError, signCentrally } from "../compilers/central-sign";
 import { buildPayload, CertificateBlockedError, generateCertificate } from "../compilers/cert-generator";
 import { writeChecklist } from "../compilers/checklist-writer";
-import { LEGAL_DISCLAIMER } from "../compilers/legal-templates";
 import { syncLegal } from "../compilers/legal-sync";
+import { LEGAL_DISCLAIMER } from "../compilers/legal-templates";
 import { buildSbom, writeVendorPack } from "../compilers/vendor-pack";
 import { loadAdvisories } from "../context/advisories";
 import { buildRepoContext } from "../context/builder";
@@ -29,6 +29,7 @@ Usage:
   gantry roast <https://github.com/owner/repo[/tree/ref] | path> [--json] [--out card.svg]
   gantry badge [path] [--cert <verify-url>]
   gantry attack --target <url> [path]
+  gantry canary <https://your-site> [--json] [--min-days 21]   (live TLS-expiry, HTTPS, HSTS, CSP and frame-header check; plain GETs only)
   gantry ui [path] [--port 4400]
   gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--no-hooks] [--pre-commit]
   gantry hook <stop|pre-commit> [path] [--agent claude|cursor|windsurf|antigravity|codex]   (agent hooks; reads the event JSON on stdin)
@@ -44,7 +45,11 @@ export function parseArgs(argv: string[]): { cmd: string; path: string; position
     const a = rest[i];
     if (!a.startsWith("--")) positional.push(a);
     else if (a.includes("=")) flags[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
-    else if (["--target", "--port", "--out", "--agent", "--profile", "--cert", "--only"].includes(a) && rest[i + 1] && !rest[i + 1].startsWith("--"))
+    else if (
+      ["--target", "--port", "--out", "--agent", "--profile", "--cert", "--only", "--min-days"].includes(a) &&
+      rest[i + 1] &&
+      !rest[i + 1].startsWith("--")
+    )
       flags[a.slice(2)] = rest[++i];
     else flags[a.slice(2)] = true;
   }
@@ -60,6 +65,7 @@ const MODULES = {
   hooks: () => import("../hooks"),
   "bin/mcp": () => import("./mcp"),
   "check/cli": () => import("../check/cli"),
+  "pentest/canary": () => import("../pentest/canary"),
 } as const;
 
 async function delegate(
@@ -153,6 +159,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         return 2;
       }
       return delegate("pentest/runner", { path, flags });
+    case "canary":
+      requireFeature("canary");
+      return delegate("pentest/canary", { path, flags, target: positional[0] ?? "" });
     case "ui":
       return delegate("server/ui-server", { path, flags });
     case "init":

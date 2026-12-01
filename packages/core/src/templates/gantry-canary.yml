@@ -1,0 +1,66 @@
+# Gantry daily canary (installed by `gantry init --ci`).
+# Checks the live site once a day for drift: TLS certificate expiry, http→https redirect, HSTS, CSP and
+# frame / nosniff headers. It sends plain GET requests to your site, like a browser visit, and nothing else.
+# Opens or updates ONE issue labelled `gantry-canary`, and closes it once the site is clean. Never commits.
+#
+# Set the URL once: Settings → Secrets and variables → Actions → Variables → New variable
+#   GANTRY_CANARY_URL = https://your-site.com
+# Until it is set, the job is skipped.
+name: gantry-canary
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gantry-canary
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    if: ${{ vars.GANTRY_CANARY_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GANTRY_VERSION: "0.1.2"
+      CANARY_URL: ${{ vars.GANTRY_CANARY_URL }}
+    steps:
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.2.10 }
+      - name: Check the live site
+        run: |
+          bun add -g "@usegantry/cli@${GANTRY_VERSION}"
+          gantry canary "$CANARY_URL" --json > gantry-canary.json || true
+          jq -e '.findings' gantry-canary.json > /dev/null
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          report=gantry-canary.json
+          if [ "$(jq -r '.error // empty' "$report")" != "" ]; then
+            jq -r '"Gantry canary could not reach the site: \(.error)"' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          count=$(jq '.findings | length' "$report")
+          {
+            jq -r '"Daily Gantry canary for \(.url), checked \(.checkedAt)."'  "$report"
+            echo
+            jq -r '.findings[] | "- **\(.severity)** `\(.ruleId)` \(.title)\n  - \(.evidence)\n  - \(.impact)\n  - Fix: \(.agentRemediationPrompt)"' "$report"
+            jq -r '.notices[] | "> \(.)"' "$report"
+          } > body.md
+          open=$(gh issue list --state open --label gantry-canary --json number --jq '.[0].number // empty')
+          if [ "$count" -gt 0 ]; then
+            gh label create gantry-canary --color D93F0B --description "Gantry daily live-site check" --force
+            if [ -n "$open" ]; then gh issue edit "$open" --body-file body.md
+            else gh issue create --title "Gantry canary: the live site needs attention" --label gantry-canary --body-file body.md
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Resolved: certificate, HTTPS and security headers all pass again."
+          fi
+          cat body.md >> "$GITHUB_STEP_SUMMARY"

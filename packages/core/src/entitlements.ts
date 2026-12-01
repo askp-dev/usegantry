@@ -13,6 +13,8 @@ export const FEATURE_TIER = {
   mcp: "community",
   legal: "pro",
   attack: "pro",
+  /** `gantry canary <url>`: daily TLS / security-header drift check of the live site. */
+  canary: "pro",
   ide: "pro",
   cert: "agency",
   vendorPack: "agency",
