@@ -181,7 +181,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
 if (import.meta.main) {
   main().then(
-    (code) => process.exit(code),
+    // Set the exit code and let the process end on its own: process.exit() cut a big `--json` report piped to
+    // another process off mid-string while the pipe write was still pending (seen on Bun 1.3+).
+    (code) => {
+      process.exitCode = code;
+    },
     (e) => {
       console.error(color.red(`gantry: ${e instanceof Error ? e.message : e}`));
       process.exit(2);
