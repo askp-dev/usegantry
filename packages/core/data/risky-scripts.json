@@ -1,0 +1,45 @@
+{
+  "_comment": "Third-party <script src> hosts for CAN-19. `compromised` = hosts tied to a real supply-chain hijack; serving script from them is flagged HIGH. `firstPartySdk` = well-known vendor SDK hosts that are expected cross-origin and don't need SRI (still flagged only if also on a compromised host). Everything else that is cross-origin, loads executable script, and carries no integrity attribute is a MEDIUM 'unpinned third-party script'. Keep dated; a CDN host is data, not a verdict.",
+  "_updated": "2026-12-10",
+  "compromised": [
+    { "host": "polyfill.io", "why": "polyfill.io was sold and began serving malware to 100k+ sites (June 2024); any reference is live risk", "severity": "HIGH" },
+    { "host": "cdn.polyfill.io", "why": "polyfill.io supply-chain compromise (June 2024)", "severity": "HIGH" },
+    { "host": "polyfill.com", "why": "polyfill.io copycat domain", "severity": "HIGH" },
+    { "host": "bootcss.com", "why": "bootcss/bootcdn/staticfile CDN network implicated alongside the polyfill.io operator", "severity": "HIGH" },
+    { "host": "bootcdn.net", "why": "bootcss/bootcdn network implicated alongside the polyfill.io operator", "severity": "HIGH" },
+    { "host": "staticfile.org", "why": "staticfile CDN implicated alongside the polyfill.io operator", "severity": "HIGH" }
+  ],
+  "firstPartySdk": [
+    "js.stripe.com",
+    "checkout.stripe.com",
+    "www.googletagmanager.com",
+    "www.google-analytics.com",
+    "js.sentry-cdn.com",
+    "browser.sentry-cdn.com",
+    "www.clarity.ms",
+    "connect.facebook.net",
+    "plausible.io",
+    "cdn.segment.com",
+    "js.intercomcdn.com",
+    "widget.intercom.io",
+    "maps.googleapis.com",
+    "challenges.cloudflare.com",
+    "www.recaptcha.net",
+    "www.gstatic.com",
+    "apis.google.com",
+    "accounts.google.com",
+    "vercel.live",
+    "va.vercel-scripts.com"
+  ],
+  "unpinnedCdnHosts": [
+    "cdn.jsdelivr.net",
+    "unpkg.com",
+    "cdnjs.cloudflare.com",
+    "code.jquery.com",
+    "stackpath.bootstrapcdn.com",
+    "maxcdn.bootstrapcdn.com",
+    "cdn.skypack.dev",
+    "esm.sh",
+    "ajax.googleapis.com"
+  ]
+}

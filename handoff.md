@@ -54,6 +54,7 @@ The user's answers before the build started:
 | 23a. Canary live checks I (passive web): shared live readers `pentest/live/` (`headers.ts` CSP/cookie/CORS, `tls.ts`, `email.ts` SPF/DMARC + `orgDomain`), CAN-06 credentialed CORS, CAN-07 login-cookie flags, CAN-08 www/apex twin, CAN-09 CSP strength, CAN-10 SPF/DMARC; `notApplicable` in the report; `HttpTrace.response.setCookies` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 576 tests pass (570 → 576), typecheck clean, biome clean (touched files). Live run on usegantry.app: CAN-02/03/08 HIGH, CAN-04/05/10 MEDIUM (quirk 55) |
 | 23b. Canary probe tier + ownership gate: `pentest/live/ownership.ts` (per-host token, `/.well-known/gantry-verify.txt` or `_gantry-verify` DNS TXT, `GANTRY_SITE_TOKEN`), `pentest/live/probes.ts` CAN-11 exposed files, CAN-12 error leakage, CAN-13 open redirect, CAN-14 reflected XSS marker, CAN-15 GraphQL introspection; `canary --probe`; `attack --allow-remote` now needs the same proof; `tracedFetch` `maxBody` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 583 tests pass, typecheck clean, biome clean (touched files). usegantry.app `--probe` refuses with setup instructions until the token is published (quirk 56) |
 | 23c. Attack web probes: `pentest/web-probes.ts` PT-07 reflected XSS + SQL injection (error-based and boolean pair), PT-08 per-route credentialed CORS (GET or preflight), PT-09 CSRF (cookie vs no-cookie cross-site replay), PT-13 active-SVG upload served inline, PT-14 reset enumeration (`.invalid` address; known-vs-unknown with `--known-email`), PT-18 error leakage on malformed input; `--allow-mutations`, `--session-cookie`, `--known-email`; traces redact cookies | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 593 tests pass, typecheck clean, biome clean (touched files) (quirk 57) |
+| 23d. Live check catalog + batch 1 (canary): `LIVE_CHECK_CATALOG.md` (threat review, ~60 checks, 4 tiers, build order); `pentest/live/exposure.ts` CAN-16 public Supabase/Firebase key reads private data, CAN-17 known-exploited framework version (React2Shell, May-2026 Next.js bypasses; fingerprint only), CAN-18 open MCP endpoint (GET only), CAN-19 compromised/unpinned third-party scripts (passive), CAN-24 exposed admin/docs/dev surfaces; `data/exploited-versions.json`, `data/risky-scripts.json`; probe budget 60→120 | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 605 tests pass, typecheck clean, biome clean (touched files) (quirk 58) |
 | 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | 🟡 Mostly done via 23a–23c. Left: PT-11 DKIM (needs the provider selector from code), PT-14 token reuse + sign-in-before-verify (needs a mail catcher), PT-13 oversize stream, PT-23 leaked-key liveness (opt-in vendor calls), and the fixture additions in the brief |
 | 24. Live probes II: AI, UX & resilience (PT-12, PT-15..17, PT-19..22) | ⏳ Planned |
 
@@ -451,6 +452,17 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
 | `test/fixtures/pentest-app/` | Route shapes only (search, items, profile, upload, reset); excluded from typecheck |
 | `test/pentest-web.test.ts` | 10 tests: param extraction, all six probes EXPLOITED on a vulnerable in-process server, no cookie in traces, nothing written without `--allow-mutations`, all BLOCKED on a hardened server |
 
+### Sprint 23d files (live check catalog + canary batch 1)
+| File | Purpose |
+|---|---|
+| `LIVE_CHECK_CATALOG.md` | Every live check for `canary`/`attack`: 2025–26 threat review with sources, status (built/planned), tier (P/R/A/M), severity, and the batch build order |
+| `pentest/live/exposure.ts` | CAN-16/17/18/19/24 logic: `findBaasConfig`, `probeBaasExposure`, `detectVersions`+`fingerprintVersions`, `probeMcpEndpoints`, `probeSurfaces`, `auditThirdPartyScripts` |
+| `data/exploited-versions.json` | Dated known-exploited framework version windows for CAN-17 (Next.js/React/WordPress) |
+| `data/risky-scripts.json` | Compromised CDN hosts, allowed first-party SDK hosts, unpinned-CDN hosts for CAN-19 |
+| `pentest/live/probes.ts` | Probe tier fetches ≤6 bundles once, then runs CAN-16/17 (bundles) + CAN-18/24; budget 120 |
+| `pentest/canary.ts` | CAN-19 (always) and CAN-17 passive (non-probe) in the passive flow; passes response headers to the tier |
+| `test/canary-exposure.test.ts` | 12 tests: BaaS extraction + live-read logic, version windows, MCP/surface signatures, script audit, and a full `--probe` integration |
+
 ### Sprint 8a files
 | File | Purpose |
 |---|---|
@@ -748,6 +760,14 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
     - **PT-13** sends an SVG whose `<script>` is a comment, fetches it back only from the target's own origin, and flags it when served as svg/html/xml inline with no `attachment` and no CSP sandbox. It can't delete what it uploaded, so the summary lists the paths to remove by hand.
     - **PT-14** treats only an explicit "no account / not found" body as enumeration; a bare 404 could just mean the route is missing.
     - **Trace redaction.** `tracedFetch` now redacts `authorization`/`apikey`/`x-api-key` in `trace.request.headers` (they were only redacted in `curl`) and reduces cookies to their names.
+
+58. **Canary batch-1 live checks (Sprint 23d, 2026-12-10).**
+    - **Why these five.** They map 1:1 to what actually breaches AI-built apps in 2025–26 (see `LIVE_CHECK_CATALOG.md` §1): public BaaS keys with RLS off (CAN-16), framework RCEs/bypasses exploited within days (CAN-17), open MCP endpoints (CAN-18), hijacked CDN scripts (CAN-19), exposed admin/dev surfaces (CAN-24).
+    - **Tiers stayed honest.** CAN-17 and CAN-19 are passive (read the page already fetched) and run on every `canary`. CAN-16/18/24 are active and only run under `--probe`, after the ownership proof, as GETs. CAN-18 never POSTs: it detects an MCP endpoint by a GET that returns an SSE stream or a JSON-RPC body, and never lists or calls a tool. CAN-16 uses only the site's OWN public anon key (found in the shipped bundle) — exactly what a visitor's browser can do — and reads over `/rest/v1`; it records table/column names, never a stored value, and reports nothing when the read returns `[]`/401 (RLS working).
+    - **CAN-16 only wires up the anon key**, even though a service-role key is the same JWT shape, because only the anon key is legitimately shipped to the browser; a service-role key in a bundle is PT-06's job (secret in client code).
+    - **CAN-17 is fingerprint-only.** It reads the version from the bundle (Next/React) or the `generator` meta / `x-powered-by` header (WordPress etc.) and matches `data/exploited-versions.json` windows; it never sends the exploit. A version can match more than one entry (e.g. Next 15.5.7 is past React2Shell's 15.5.7 fix but still inside the May-2026 CVE-2026-44575 window `<15.5.18`); the first matching entry per stack wins, severest first by list order (React2Shell CRITICAL is listed first).
+    - **CAN-24 is content-signature gated**, never status-only, so a catch-all 200 SPA page never counts: each surface has a body/content-type signature (OpenAPI JSON keys, `swagger-ui`, GraphiQL, Prisma/Supabase Studio strings, SSE for Next HMR, Actuator/pprof markers). 401/403 means protected, not a finding.
+    - **Probe budget raised 60→120** because the tier grew; per-check caps keep it bounded (≤6 bundles, ≤6 Supabase tables, 5 MCP paths, 12 surfaces). The clean-SPA no-findings test still passes, confirming no false positives.
 
 ## 5. Remaining work (in order)
 
