@@ -78,7 +78,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | ID | Check | Tier | Sev | Status |
 |---|---|---|---|---|
 | CAN-17 | **Version fingerprint vs known-exploited CVEs**: read the Next.js/React version from the shipped runtime chunk (`window.next.version`, build manifest), and WordPress/Drupal/Laravel/Strapi generator tags; compare with a dated `data/` table of exploited ranges (React2Shell CVE-2025-55182/66478, CVE-2025-29927, the May 2026 middleware bypass batch). Fingerprint only, never exploit | P | CRIT | 🆕 |
-| PT-24 | **Middleware / proxy auth bypass**: for routes the repo protects in middleware, compare an anonymous GET with the same GET plus `x-middleware-subrequest`, path tricks (`/%2e/`, `//`, trailing `/`, case, `;`), i18n default-locale prefix and `x-forwarded-*` overrides. Bypass = protected content returned | A | CRIT | 🆕 |
+| PT-24 | **Middleware / proxy auth bypass**: for routes the repo protects in middleware, compare an anonymous GET with the same GET plus `x-middleware-subrequest`, path tricks (`/%2e/`, `//`, trailing `/`, case, `;`), i18n default-locale prefix and `x-forwarded-*` overrides. Bypass = protected content returned | A | CRIT | ✅ |
 
 ### 5. Authentication and sessions
 
@@ -86,7 +86,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 |---|---|---|---|---|
 | PT-14 | Reset reveals which emails exist | A | HIGH | ✅ (`.invalid` address; known-vs-unknown with M) |
 | PT-14b | Reset token reuse, expiry, sign-in before verifying (mail catcher) | M | HIGH | ⏳ 23 |
-| PT-25 | **Forged JWT accepted**: send `alg: none`, a token signed with a guessed weak secret, and an expired token to authed routes; any 2xx = broken verification. With a test session, also try the session JWT re-signed with a public wordlist of weak secrets (offline, no requests) | A | CRIT | 🆕 |
+| PT-25 | **Forged JWT accepted**: send `alg: none`, a token signed with a guessed weak secret, and an expired token to authed routes; any 2xx = broken verification. With a test session, also try the session JWT re-signed with a public wordlist of weak secrets (offline, no requests) | A | CRIT | ✅ |
 | PT-32 | Login brute-force throttling (N wrong passwords for a test account, capped at 20) | M | HIGH | 🆕 (confirms SEC-15) |
 | PT-33 | Logout and password change invalidate the old session | M | HIGH | 🆕 |
 | PT-34 | OAuth: `redirect_uri` accepts other hosts, `state`/PKCE missing on the authorize URL | A | HIGH | 🆕 |
@@ -111,9 +111,9 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | CAN-13 | Open redirect | R | MEDIUM | ✅ |
 | CAN-14 | Reflected XSS from the page's own parameters | R | HIGH | ✅ |
 | PT-07 | Reflected XSS + SQL injection on repo GET routes | A | CRIT | ✅ (POST bodies ⏳) |
-| PT-26 | **SSRF**: routes that fetch a user-supplied URL get a loopback canary listener URL (local) or `http://169.254.169.254/latest/meta-data/` / `metadata.google.internal` (proven staging); metadata signature or canary hit = SSRF. Also redirect-chain and DNS-rebinding style bypass of allowlists | A | CRIT | 🆕 |
-| PT-27 | **Path traversal**: file/path parameters get `../` variants; `root:x:0:0` or `[boot loader]` signature = traversal | A | CRIT | 🆕 |
-| PT-28 | **Command and template injection**: inert arithmetic canaries (`$((7*191))`, `{{7*191}}`, `${7*191}`) on params the repo passes to a shell or template; `1337` in the output = injection. No sleep/time payloads | A | CRIT | 🆕 |
+| PT-26 | **SSRF**: routes that fetch a user-supplied URL get a loopback canary listener URL (local) or `http://169.254.169.254/latest/meta-data/` / `metadata.google.internal` (proven staging); metadata signature or canary hit = SSRF. Also redirect-chain and DNS-rebinding style bypass of allowlists | A | CRIT | ✅ |
+| PT-27 | **Path traversal**: file/path parameters get `../` variants; `root:x:0:0` or `[boot loader]` signature = traversal | A | CRIT | ✅ |
+| PT-28 | **Command and template injection**: inert arithmetic canaries (`$((7*191))`, `{{7*191}}`, `${7*191}`) on params the repo passes to a shell or template; `1337` in the output = injection. No sleep/time payloads | A | CRIT | ✅ |
 | PT-37 | NoSQL operator injection on login/search (`{"$ne": null}`) | M | CRIT | 🆕 |
 | PT-38 | Prototype pollution via JSON bodies (`__proto__` marker read back) | M | HIGH | 🆕 |
 | PT-13 | Active SVG/HTML upload served inline | M | HIGH | ✅ (oversize ⏳) |
@@ -153,7 +153,7 @@ The npm worm campaigns are caught before deploy, not on the live site: DEP-* (ad
 Ranked by how often the weakness causes real breaches in AI-built apps, then by how safely it can be checked:
 
 1. **Batch 1 (canary, building now):** CAN-16 public BaaS key data exposure, CAN-17 exploited-version fingerprint, CAN-18 exposed MCP endpoints, CAN-24 exposed admin/docs/dev surfaces, CAN-19 compromised third-party scripts.
-2. **Batch 2 (attack-read):** PT-24 middleware bypass, PT-25 forged JWT, PT-26 SSRF, PT-27 path traversal, PT-28 command/template injection.
+2. **Batch 2 (attack-read) — ✅ built (Sprint 23e):** PT-24 middleware bypass, PT-25 forged JWT, PT-26 SSRF, PT-27 path traversal, PT-28 command/template injection.
 3. **Batch 3 (attack-mutate):** PT-29 vertical privilege, PT-35 mass assignment, PT-30 unauthenticated model spend, PT-31 model output XSS, PT-32 login throttling.
 4. **Batch 4 (domain recon):** CAN-20 subdomain takeover, CAN-21 forgotten environments (both need certificate-transparency lookups; ownership via the registrable-domain TXT covers the subdomains).
 5. Then the Sprint 23/24 leftovers: PT-11 DKIM, PT-14b, PT-13 oversize, PT-23, and the Sprint 24 browser/fault-proxy harnesses.
