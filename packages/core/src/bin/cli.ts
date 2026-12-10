@@ -28,8 +28,8 @@ Usage:
   gantry check <https://github.com/owner/repo[/tree/ref] | path> [--json] [--md] [--online]   (--online: package-name advisory lookups)
   gantry roast <https://github.com/owner/repo[/tree/ref] | path> [--json] [--out card.svg]
   gantry badge [path] [--cert <verify-url>]
-  gantry attack --target <url> [path]
-  gantry canary <https://your-site> [--json] [--min-days 21]   (live TLS, HTTPS, HSTS, CSP, frame, CORS, cookie, www-twin and SPF/DMARC check; plain GETs and DNS only)
+  gantry attack --target <url> [path] [--allow-remote]   (--allow-remote needs proof you own the site)
+  gantry canary <https://your-site> [--json] [--min-days 21] [--probe]   (live TLS, HTTPS, HSTS, CSP, frame, CORS, cookie, www-twin and SPF/DMARC check; plain GETs and DNS only. --probe adds read-only active checks CAN-11..15 and needs proof you own the site)
   gantry ui [path] [--port 4400]
   gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--no-hooks] [--pre-commit]
   gantry hook <stop|pre-commit> [path] [--agent claude|cursor|windsurf|antigravity|codex]   (agent hooks; reads the event JSON on stdin)

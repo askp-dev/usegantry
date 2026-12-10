@@ -72,6 +72,8 @@ and `advisoriesAsOf`.
   "url": "https://app.com/",
   "finalUrl": "https://www.app.com/",          // after same-site redirects (apex ↔ www, subdomains)
   "checkedAt": "2026-12-01T06:41:00.000Z",
+  "mode": "passive",                            // "probe" with --probe
+  "probe": { "ownership": "https://app.com/.well-known/gantry-verify.txt", "requests": 21, "maxRequests": 60 },  // --probe only
   "status": 200,
   "tls": { "authorized": true, "validTo": "Feb 27 06:12:01 2027 GMT", "daysLeft": 87, "issuer": "Let's Encrypt", "subject": "app.com" },
   "headers": { "strict-transport-security": "max-age=63072000", "content-security-policy": null, "...": "..." },
@@ -100,6 +102,19 @@ are not applicable for CAN-08/10. If a broken certificate stops
 the page loading, the report has the `CAN-01` finding with CAN-02..05 in `skipped` rather than an `error`. Exit 0 when
 clean or MEDIUM only, 1 on CRITICAL/HIGH, 2 on a bad URL or an unreachable site. It sends only GETs with no cookies, tokens or body (one of them carries the foreign `Origin` header), TLS handshakes to
 the site and its twin, and TXT/MX/A lookups in public DNS.
+
+**`--probe` (active, read-only).** Adds `CAN-11` publicly served `.env*`, `.git`, `.npmrc`, SQL dumps or `.DS_Store`,
+matched on real file content so a catch-all 200 page never counts, with env key names but never values in the evidence
+(CRITICAL for env, git and dumps); `CAN-12` an unknown page or `/api/` path shows a stack trace or debug page (MEDIUM)
+or names a secret variable (HIGH); `CAN-13` a redirect parameter (found in the page's links, plus `/login?next=` and
+similar) sends a 3xx to `https://evil.gantry.test` (MEDIUM); `CAN-14` an inert `<gx…>` tag sent in the page's own GET
+parameters comes back unescaped in HTML (HIGH); `CAN-15` `GET /graphql?query={__schema…}` returns the schema (HIGH).
+Every probe request is a GET with no cookies or auth, an honest `gantry-canary/<version>` User-Agent, 150 ms apart, at
+most 60 in all. Before any request, a non-loopback site must prove ownership: `https://<host>/.well-known/gantry-verify.txt`
+containing the line `gantry-verify=<token>`, or a DNS TXT record with that value at `_gantry-verify.<host>` (or
+`_gantry-verify.<domain>` for every subdomain). The token is made per host on first use and kept in
+`~/.gantry/site-tokens.json`; CI passes it as `GANTRY_SITE_TOKEN`. Without proof the command prints those instructions
+and exits 2. `gantry attack --allow-remote` uses the same proof. The daily workflow stays passive.
 
 `gantry init --ci` also writes `.github/workflows/gantry-canary.yml`, which runs it daily against the repository
 variable `GANTRY_CANARY_URL` (the job is skipped until that is set) and keeps **one** issue labelled

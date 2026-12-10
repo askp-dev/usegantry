@@ -52,6 +52,7 @@ The user's answers before the build started:
 | 22. Legal compiler & public surface: image header reader `context/images.ts` (`ctx.images`, lazy), public-surface readers `rules/finops-ops/site.ts`, legal facts `rules/legal/legal-facts.ts` (retention tables + cleanup, trackers, EU/CA signals, DSR, shipped artifacts), claim table `compilers/claims.ts`, post-pass rules (`definePostRule`, `RuleDefinition.after`, engine second pass), compiler `RETENTION`/`COOKIES`/`DSR` blocks + `THIRD_PARTY_NOTICES.md`, LEG-07..12, SEO-02/03, FIN-09/10; A11Y-01 + SEO-01 extensions | ✅ Done: 553 tests pass (on top of the Sprint 21 commit), typecheck clean, biome clean (touched files), bench 421 ms median (was 378), each new rule ≤ 12.3 ms cold on the 535-file bench (A11Y-01 12.3, LEG-12 11.0 standalone / 0.6 ms as a post-pass, FIN-10 9.8, FIN-09 8.7, LEG-08 8.5, the rest ≤ 1.5), registry 117 → 127, vulnerable-saas fires 99 distinct rules, clean-saas silent on all new rules and extensions |
 | 17b. `gantry canary <url>`: live-site drift check CAN-01..05 (TLS expiry/trust, http→https, HSTS, CSP, frame + nosniff), plain GETs only, daily `gantry-canary.yml` issue workflow via `init --ci`; plus finish-up: social preview (OG image + meta), MCP/UI legal studio write the same set as `legal --sync` (quirk 36), piped `--json` truncation fix, Bun 1.3+ test fixes, roadmap-doc renames | ✅ Done 2026-12-01 on branch `claude/gantry-finish` (built on Sprint 17, merged with Sprints 18–22 on 2026-12-10): 396 tests pass on Bun 1.4.4, typecheck (core + ext + svelte-check) clean, biome clean (touched files), bench 357 ms median, compiled binary runs `canary`. `og.png` not regenerated (needs the Mac, quirk 49) |
 | 23a. Canary live checks I (passive web): shared live readers `pentest/live/` (`headers.ts` CSP/cookie/CORS, `tls.ts`, `email.ts` SPF/DMARC + `orgDomain`), CAN-06 credentialed CORS, CAN-07 login-cookie flags, CAN-08 www/apex twin, CAN-09 CSP strength, CAN-10 SPF/DMARC; `notApplicable` in the report; `HttpTrace.response.setCookies` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 576 tests pass (570 → 576), typecheck clean, biome clean (touched files). Live run on usegantry.app: CAN-02/03/08 HIGH, CAN-04/05/10 MEDIUM (quirk 55) |
+| 23b. Canary probe tier + ownership gate: `pentest/live/ownership.ts` (per-host token, `/.well-known/gantry-verify.txt` or `_gantry-verify` DNS TXT, `GANTRY_SITE_TOKEN`), `pentest/live/probes.ts` CAN-11 exposed files, CAN-12 error leakage, CAN-13 open redirect, CAN-14 reflected XSS marker, CAN-15 GraphQL introspection; `canary --probe`; `attack --allow-remote` now needs the same proof; `tracedFetch` `maxBody` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 583 tests pass, typecheck clean, biome clean (touched files). usegantry.app `--probe` refuses with setup instructions until the token is published (quirk 56) |
 | 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | ⏳ Planned; the passive halves of PT-08/10/11 shipped in 23a, so build the PT probes on `pentest/live/` |
 | 24. Live probes II: AI, UX & resilience (PT-12, PT-15..17, PT-19..22) | ⏳ Planned |
 
@@ -429,6 +430,16 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
 | `pentest/http.ts`, `context/types.ts` | `tracedFetch` records each `Set-Cookie` in `response.setCookies` |
 | `test/canary.test.ts` | +6 tests (fake DNS for every test, cookie/CORS mock), clean-site test now allows exactly one `Origin` header |
 
+### Sprint 23b files (canary probe tier + ownership)
+| File | Purpose |
+|---|---|
+| `pentest/live/ownership.ts` | `siteToken()` (random per host, `~/.gantry/site-tokens.json` mode 600, `GANTRY_SITE_TOKEN`/`token` override), `proveOwnership()` (loopback, then the well-known file on the target origin with no redirects, then `_gantry-verify.<host>` and `.<registrable domain>` TXT), `assertOwnership()` throws the setup instructions |
+| `pentest/live/probes.ts` | `runProbeTier(page, html, {userAgent, delayMs?, maxRequests?})` → CAN-11..15 findings, 60-request cap, 150 ms spacing; `discoverParams()` (same-origin links + GET forms); `PROBE_RULES` |
+| `pentest/canary.ts` | `probe`, `ownership`, `probeDelayMs` options; ownership checked before the first request; `mode` + `probe` in the report; renderer lists CAN-11..15 in probe mode |
+| `pentest/runner.ts` | `attack` on a non-loopback target (`--allow-remote`) calls `assertOwnership()` first; `ownership` option |
+| `pentest/http.ts` | `maxBody` fetch option (probe pages keep 200 kB) |
+| `test/canary-probe.test.ts` | 7 tests: token store, file/DNS/foreign-token proofs, refusal before any probe (canary and attack), a deliberately leaky local server (all five rules, no secret values in the report, GET-only, UA count = budget), a catch-all SPA with no false positives, the budget cap, param discovery |
+
 ### Sprint 8a files
 | File | Purpose |
 |---|---|
@@ -711,6 +722,13 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
     - **CAN-10** uses an approximate registrable domain (no public suffix list). Bun's resolver answers ENOTFOUND for both "no such name" and "no TXT record", so absent records are treated as absent and only other DNS errors skip. DKIM isn't checked (the selector depends on the mail provider, which only the repo knows: PT-11).
     - **No TLS-version check.** Bun's client can't reliably offer TLS 1.0/1.1, so "server still accepts legacy TLS" can't be told from "our client refused"; left out rather than reported as a pass.
     - **Live result (2026-12-10, usegantry.app):** CAN-02 HIGH (http serves 200), CAN-03 HIGH (no HSTS), CAN-08 HIGH (http://www serves 200), CAN-04/05 MEDIUM (no CSP/frame/nosniff), CAN-10 MEDIUM (no SPF/DMARC; the domain sends no mail, so `v=spf1 -all` + `p=reject` fixes it). Cert valid 40 days (Google Trust Services). Fix with a `site/static/_headers` file and the Cloudflare "Always use HTTPS" setting.
+
+56. **Canary probe tier interpretations (Sprint 23b, 2026-12-10).**
+    - **Ownership is required** (owner's decision) for `canary --probe` and `attack --allow-remote` on anything that isn't loopback. The token is public once published, so it guards against probing a site you don't run, not against a determined attacker. It's checked before the first probe request; the only request sent to an unproven site is the well-known file GET. MCP and the UI still never pass `allowRemote`.
+    - **Probe tier is GET-only and inert:** no cookies, no auth, no bodies; the XSS payload is a made-up tag (`<gx…>`) and the redirect target is on `.test`. A 60-request cap with 150 ms spacing. Mutating probes (CSRF, uploads, reset flow) stay in `attack` for localhost or proven staging.
+    - **False-positive guards:** exposed-file checks match file content (env lines, `ref: refs/heads/`, `[core]`, `CREATE TABLE`, `Bud1`) and reject HTML, so a catch-all SPA that answers 200 everywhere is clean (tested). Evidence lists env key names only; a test asserts the secret values never appear in the report.
+    - **Coverage limits:** only parameters visible on the landing page (links and GET forms) plus a few common login redirect params are tried; the repo-aware version that takes parameters from `ctx.routes` and the SEC-12/14 findings is still Sprint 23's PT-07. Open redirect only counts a 3xx `Location`, not meta refresh or JS redirects. GraphQL is tried with GET only (many servers block GET queries, so a pass isn't proof).
+    - The first `--probe` run on usegantry.app created a token for that host in `~/.gantry/site-tokens.json`.
 
 ## 5. Remaining work (in order)
 
