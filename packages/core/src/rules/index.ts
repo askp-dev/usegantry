@@ -2,10 +2,24 @@ import type { RuleDefinition } from "../context/types";
 // Agent / MCP config (2)
 import { mcp01HardcodedCreds } from "./agent/mcp-01-hardcoded-creds";
 import { mcp02UnpinnedServers } from "./agent/mcp-02-unpinned-servers";
+import { ai01OutputSink } from "./ai/ai-01-output-sink";
+import { ai02NoModeration } from "./ai/ai-02-no-moderation";
+import { ai03SystemPromptSecrets } from "./ai/ai-03-system-prompt-secrets";
+import { ai04UntrustedInstructions } from "./ai/ai-04-untrusted-instructions";
+import { ai05NoModelFallback } from "./ai/ai-05-no-model-fallback";
+import { ai06UnboundedHistory } from "./ai/ai-06-unbounded-history";
+import { ai07UnpinnedModel } from "./ai/ai-07-unpinned-model";
+import { ai08NoEvals } from "./ai/ai-08-no-evals";
 // BaaS & edge databases (5)
 import { baas01ConvexAuth } from "./baas/baas-01-convex-auth";
 import { baas02FirestoreRules } from "./baas/baas-02-firestore-rules";
 import { baas03NosqlInjection } from "./baas/baas-03-nosql-injection";
+// CI & delivery pipeline (Sprint 19)
+import { ci01SecretScanning } from "./ci/ci-01-secret-scanning";
+import { ci02CiGate } from "./ci/ci-02-ci-gate";
+import { ci03CriticalPathTests } from "./ci/ci-03-critical-path-tests";
+import { ci04SmokeTest } from "./ci/ci-04-smoke-test";
+import { ci05UnsafeWorkflow } from "./ci/ci-05-unsafe-workflow";
 // Client apps (2)
 import { client01TauriScopes } from "./client/client-01-tauri-scopes";
 import { client02AsyncstorageTokens } from "./client/client-02-asyncstorage-tokens";
@@ -35,17 +49,42 @@ import { a11y01InteractiveDom } from "./finops-ops/a11y-01-interactive-dom";
 import { fin01InfiniteLoop } from "./finops-ops/fin-01-infinite-loop";
 import { fin02AgentLoopCap } from "./finops-ops/fin-02-agent-loop-cap";
 import { fin03UnboundedQuery } from "./finops-ops/fin-03-unbounded-query";
+import { fin04UnboundedFileUpload } from "./finops-ops/fin-04-unbounded-file-upload";
+import { fin05NoOutputTokenCap } from "./finops-ops/fin-05-no-output-token-cap";
+import { fin06NoTokenAttribution } from "./finops-ops/fin-06-no-token-attribution";
+import { fin07NoUserQuota } from "./finops-ops/fin-07-no-user-quota";
+import { fin08ProviderBudgets } from "./finops-ops/fin-08-provider-budgets";
+import { fin09UnoptimizedImages } from "./finops-ops/fin-09-unoptimized-images";
+import { fin10MissingCaching } from "./finops-ops/fin-10-missing-caching";
 import { ops01HealthEndpoint } from "./finops-ops/ops-01-health-endpoint";
 import { ops02DbPooler } from "./finops-ops/ops-02-db-pooler";
 import { ops03SwallowedErrors } from "./finops-ops/ops-03-swallowed-errors";
 import { ops04EnvValidator } from "./finops-ops/ops-04-env-validator";
+// Ops readiness + attestation (Sprint 18)
+import { ops05AuditTrail } from "./finops-ops/ops-05-audit-trail";
+import { ops06ErrorTracking } from "./finops-ops/ops-06-error-tracking";
+import { ops07UptimeMonitoring } from "./finops-ops/ops-07-uptime-monitoring";
+import { ops08PerformanceMonitoring } from "./finops-ops/ops-08-performance-monitoring";
+import { ops09UnsafeMigrations } from "./finops-ops/ops-09-unsafe-migrations";
+import { ops10OutboundTimeouts } from "./finops-ops/ops-10-outbound-timeouts";
+import { ops11DatabaseBackups } from "./finops-ops/ops-11-database-backups";
+import { ops12RestoreDrill } from "./finops-ops/ops-12-restore-drill";
+import { ops13RollbackPath } from "./finops-ops/ops-13-rollback-path";
+import { ops14StagingEnvironment } from "./finops-ops/ops-14-staging-environment";
+import { ops15IncidentRunbook } from "./finops-ops/ops-15-incident-runbook";
+import { ops16DrTargets } from "./finops-ops/ops-16-dr-targets";
+import { ops17LoadTest } from "./finops-ops/ops-17-load-test";
+import { ops18ErrorStates } from "./finops-ops/ops-18-error-states";
 import { pay01WebhookIdempotency } from "./finops-ops/pay-01-webhook-idempotency";
 import { pay02CreditRace } from "./finops-ops/pay-02-credit-race";
 import { pay03ChurnLifecycle } from "./finops-ops/pay-03-churn-lifecycle";
 import { seo01LaunchMeta } from "./finops-ops/seo-01-launch-meta";
+import { seo02StructuredData } from "./finops-ops/seo-02-structured-data";
+import { seo03ProdNoindex } from "./finops-ops/seo-03-prod-noindex";
 // Infra (3)
 import { iac01PublicDataPorts } from "./infra/iac-01-public-data-ports";
 import { iac02RootContainer } from "./infra/iac-02-root-container";
+import { iac04EncryptionAtRest } from "./infra/iac-04-encryption-at-rest";
 import { sov01TelemetryBeacons } from "./infra/sov-01-telemetry-beacons";
 // Pillar 3: EULA, Licensing & Legal Scaffolding (6)
 import { leg01Slopsquatting } from "./legal/leg-01-slopsquatting";
@@ -54,6 +93,12 @@ import { leg03ClickwrapSchema } from "./legal/leg-03-clickwrap-schema";
 import { leg04SubprocessorDrift } from "./legal/leg-04-subprocessor-drift";
 import { leg05LegalRoutes } from "./legal/leg-05-legal-routes";
 import { leg06AiDisclaimer } from "./legal/leg-06-ai-disclaimer";
+import { leg07RetentionSchedule } from "./legal/leg-07-retention-schedule";
+import { leg08DsrPath } from "./legal/leg-08-dsr-path";
+import { leg09DpaOnRecord } from "./legal/leg-09-dpa-on-record";
+import { leg10LicenseNotices } from "./legal/leg-10-license-notices";
+import { leg11CookieTrackers } from "./legal/leg-11-cookie-trackers";
+import { leg12ContradictedClaims } from "./legal/leg-12-contradicted-claims";
 // Pillar 2: Data Protection & Privacy Engineering (7)
 import { priv01PiiLogs } from "./privacy/priv-01-pii-logs";
 import { priv02DeletionCascade } from "./privacy/priv-02-deletion-cascade";
@@ -79,6 +124,16 @@ import { sec09WalletDrain } from "./security/sec-09-wallet-drain";
 import { sec10MassAssignment } from "./security/sec-10-mass-assignment";
 import { sec11SsrfRedirect } from "./security/sec-11-ssrf-redirect";
 import { sec12SqlXss } from "./security/sec-12-sql-xss";
+import { sec13Csrf } from "./security/sec-13-csrf";
+import { sec14InputValidation } from "./security/sec-14-input-validation";
+import { sec15AuthThrottling } from "./security/sec-15-auth-throttling";
+import { sec16UploadValidation } from "./security/sec-16-upload-validation";
+import { sec17MissingRoleCheck } from "./security/sec-17-missing-role-check";
+import { sec18UnauthRead } from "./security/sec-18-unauth-read";
+import { sec19SessionConfig } from "./security/sec-19-session-config";
+import { sec20ResetTokens } from "./security/sec-20-reset-tokens";
+import { sec21EmailVerification } from "./security/sec-21-email-verification";
+import { sec22TlsDisabled } from "./security/sec-22-tls-disabled";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -147,6 +202,12 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   leg04SubprocessorDrift,
   leg05LegalRoutes,
   leg06AiDisclaimer,
+  leg07RetentionSchedule,
+  leg08DsrPath,
+  leg09DpaOnRecord,
+  leg10LicenseNotices,
+  leg11CookieTrackers,
+  leg12ContradictedClaims,
   // FinOps, Payments, Ops & A11y (12)
   fin01InfiniteLoop,
   fin02AgentLoopCap,
@@ -160,6 +221,57 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   ops04EnvValidator,
   a11y01InteractiveDom,
   seo01LaunchMeta,
+  seo02StructuredData,
+  seo03ProdNoindex,
+  fin09UnoptimizedImages,
+  fin10MissingCaching,
+  // Ops readiness & attestation (11)
+  ops06ErrorTracking,
+  ops07UptimeMonitoring,
+  ops08PerformanceMonitoring,
+  ops10OutboundTimeouts,
+  ops11DatabaseBackups,
+  ops12RestoreDrill,
+  ops15IncidentRunbook,
+  ops16DrTargets,
+  ops18ErrorStates,
+  iac04EncryptionAtRest,
+  fin08ProviderBudgets,
+  // CI & delivery pipeline (9)
+  ci01SecretScanning,
+  ci02CiGate,
+  ci03CriticalPathTests,
+  ci04SmokeTest,
+  ci05UnsafeWorkflow,
+  ops09UnsafeMigrations,
+  ops13RollbackPath,
+  ops14StagingEnvironment,
+  ops17LoadTest,
+  // Auth, access control & input handling (12)
+  sec13Csrf,
+  sec14InputValidation,
+  sec15AuthThrottling,
+  sec16UploadValidation,
+  sec17MissingRoleCheck,
+  sec18UnauthRead,
+  sec19SessionConfig,
+  sec20ResetTokens,
+  sec21EmailVerification,
+  sec22TlsDisabled,
+  ops05AuditTrail,
+  fin04UnboundedFileUpload,
+  // AI guardrails & token spend (11)
+  ai01OutputSink,
+  ai02NoModeration,
+  ai03SystemPromptSecrets,
+  ai04UntrustedInstructions,
+  ai05NoModelFallback,
+  ai06UnboundedHistory,
+  ai07UnpinnedModel,
+  ai08NoEvals,
+  fin05NoOutputTokenCap,
+  fin06NoTokenAttribution,
+  fin07NoUserQuota,
   // Compliance profiles (10, profile-only)
   hipaa01NonBaaVendor,
   hipaa02PhiAuditLog,

@@ -5,7 +5,8 @@ const RAW_SQL =
 const SANITIZED = /DOMPurify\.sanitize|\bsanitize\w*\s*\(|\bpurify\b|\bxss\s*\(|sanitizeHtml|escapeHtml|rehype-sanitize/;
 
 export const sec12SqlXss = defineRule(
-  { id: "SEC-12", pillar: "SECURITY", severity: "MEDIUM", title: "Raw SQL Injection & Unsanitized HTML/Markdown XSS" },
+  // Scored per sink (Sprint 20): interpolated raw SQL is CRITICAL, unsanitized HTML sinks stay MEDIUM.
+  { id: "SEC-12", pillar: "SECURITY", severity: "CRITICAL", title: "Raw SQL Injection & Unsanitized HTML/Markdown XSS" },
   (ctx, emit) => {
     for (const file of ctx.files.all) {
       const ci = /\.(m|c)?[tj]sx?$|\.py$|\.svelte$|\.vue$/.test(file) ? ctx.getCode(file) : null;
@@ -47,6 +48,7 @@ export const sec12SqlXss = defineRule(
         emit({
           file,
           line,
+          severity: "MEDIUM",
           evidence: ci.snippet(line, { isLine: true, after: 0 }),
           impact: `\`${expr}\` is rendered as raw HTML. If it comes from the database, markdown or an LLM, an attacker can inject <script> and steal sessions (stored XSS).`,
           agentRemediationPrompt: `In ${file}:${line}, sanitize before rendering: \`import DOMPurify from "isomorphic-dompurify";\` and use \`DOMPurify.sanitize(${expr})\` (or render markdown via react-markdown with rehype-sanitize).`,

@@ -14,6 +14,7 @@ export const DEFAULT_CONFIG: GantryConfig = {
   ignorePaths: [],
   offline: false,
   deployTarget: undefined,
+  attest: {},
   clauses: { aiOutputDisclaimer: true, noTrainingApi: true, pciBillingDelegation: true, gdprErasure: true },
 };
 

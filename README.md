@@ -74,14 +74,22 @@ Exit codes: `0` ok · `1` launch blockers · `2` usage or runtime error.
 | Pillar | Rules |
 |---|---|
 | Security | SEC-01 … SEC-12 (RLS, definer functions, IDOR, public buckets, leaked or historical secrets, auth ordering, webhook signatures, AI endpoint abuse, headers, XSS) |
+| Auth & input | SEC-13 (CSRF), SEC-14 (unvalidated input to sinks), SEC-15 (login/reset throttling), SEC-16 (upload type checks), SEC-17 (admin routes without role checks), SEC-18 (unauthenticated reads of user data), SEC-19 (session cookie / JWT config), SEC-20 (reset tokens), SEC-21 (email verification), SEC-22 (TLS off / plaintext DB), OPS-05 (audit trail), FIN-04 (upload size caps) |
 | Privacy | PRIV-01 … PRIV-07 (erasure cascades, plaintext tokens, ungated analytics, data export) |
 | Dependencies | DEP-01 (known-exploited or high CVEs, ranked by whether your code imports the package), DEP-02 (releases younger than `minReleaseAgeDays`), DEP-03 (missing/stale lockfile, `*`/`latest`, unpinned git deps, unvetted install scripts) |
 | Legal | LEG-01 … LEG-06 (slopsquatted packages, copyleft vs EULA, clickwrap, sub-processor drift, legal routes, AI disclaimer) |
-| FinOps / Ops | FIN-01..03, PAY-01..03, OPS-01..04, A11Y-01, SEO-01 |
+| FinOps / Ops | FIN-01..03, FIN-08, PAY-01..03, OPS-01..04, A11Y-01, SEO-01 |
+| Ops readiness | OPS-06 (error tracking), OPS-07 (uptime alerts), OPS-08 (performance monitoring), OPS-10 (outbound timeouts), OPS-11 (backups), OPS-12 (restore drill), OPS-15 (runbook + SECURITY.md), OPS-16 (RTO/RPO), OPS-18 (404/error/loading pages), IAC-04 (encryption at rest) |
 
 Scoring: CRITICAL costs −25 and always blocks. HIGH costs −10 and blocks only with `--strict`. MEDIUM costs −4. Every finding comes with evidence, a plain-English impact and a ready-to-paste `agentRemediationPrompt`.
 
 To suppress a finding, put `// gantry-ignore SEC-03` on the line or the line above it, or add the rule to `ignoreRules` in `gantry.config.json`.
+
+Some checks can't be proven from code (a Supabase backup setting, an OpenAI spend limit, the last restore drill). When the
+repo has no IaC or config that answers them, OPS-07/11/12, IAC-04 and FIN-08 read a dated answer from `attest` in
+`gantry.config.json`, e.g. `"attest": { "backups": { "value": { "pitr": true }, "date": "2026-10-26" } }` (budgets are
+per vendor: `"budgets": { "openai": { … } }`). A missing or negative answer (`false`, `"off"`, `{ "enabled": false }`)
+fires at the rule's severity; an answer older than 90 days fires at MEDIUM until someone re-checks it.
 
 ## When the next CVE drops
 

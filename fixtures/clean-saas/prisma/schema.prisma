@@ -12,6 +12,8 @@ model User {
   acceptedTermsAt      DateTime?
   acceptedTermsVersion String?
   posts                Post[]
+  resetTokens          PasswordResetToken[]
+  llmUsage             LlmUsage[]
   @@map("users")
 }
 
@@ -26,4 +28,35 @@ model ProcessedWebhookEvent {
   eventId     String   @id
   processedAt DateTime @default(now())
   @@map("processed_webhook_events")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  targetId  String
+  createdAt DateTime @default(now())
+  @@map("audit_logs")
+}
+
+model LlmUsage {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model         String
+  promptVersion String
+  inputTokens   Int
+  outputTokens  Int
+  createdAt     DateTime @default(now())
+  @@map("llm_usage")
 }

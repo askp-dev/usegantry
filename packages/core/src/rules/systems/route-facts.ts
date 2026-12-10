@@ -7,6 +7,7 @@ import { type SysLang, sysLangOf, sysLangUnavailable } from "../../context/syste
 import { STRING_KINDS, unquote } from "../../context/systems-routes";
 import type { RepoContext, RouteNode, SgNode } from "../../context/types";
 import { RuleSkipped, WEBHOOK_URL_RE } from "../helpers";
+import { classifyPath, type RouteClass } from "../route-class";
 import { handlerNode } from "./sys-helpers";
 
 export interface Site {
@@ -30,6 +31,8 @@ export interface SysRouteFacts {
   idempotencyKey: boolean;
   /** Webhook events de-duplicated: event id stored / checked, processed-events table, upsert. */
   eventDeduped: boolean;
+  /** Path / handler-name route tags (Sprint 20 classifier; body tags are TS-only). */
+  classes: Set<RouteClass>;
 }
 
 interface Call {
@@ -247,6 +250,7 @@ function factsOf(ctx: RepoContext, route: RouteNode, lang: SysLang, fn: SgNode):
     inputCapped: CAP.test(fileText),
     idempotencyKey: IDEM_KEY.test(body),
     eventDeduped: IDEM_KEY.test(body) || EVENT_DEDUP.test(body),
+    classes: classifyPath(route.urlPath, route.handlerName),
   };
 }
 

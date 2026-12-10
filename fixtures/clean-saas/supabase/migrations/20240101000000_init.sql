@@ -20,6 +20,9 @@ create policy "Owners manage documents" on public.documents for all using ((sele
 alter table public.users enable row level security;
 alter table public."Post" enable row level security;
 alter table public.processed_webhook_events enable row level security;
+alter table public.password_reset_tokens enable row level security;
+alter table public.audit_logs enable row level security;
+alter table public.llm_usage enable row level security;
 
 create view public.document_stats with (security_invoker = true) as
   select owner_id, count(*) as total from public.documents group by owner_id;

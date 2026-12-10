@@ -8,7 +8,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   }, []);
   return (
     <html lang="en">
-      <head><title>Vibe SaaS</title></head>
+      <head><title>Vibe SaaS</title><meta name="robots" content="noindex" /></head>
       <body>{children}</body>
     </html>
   );

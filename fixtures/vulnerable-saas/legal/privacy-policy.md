@@ -1,6 +1,6 @@
 # Privacy Policy
 
-[COMPANY NAME] ("we") respects your privacy.
+[COMPANY NAME] ("we") respects your privacy. All data is encrypted at rest.
 
 ## Sub-processors
 

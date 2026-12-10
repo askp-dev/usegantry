@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Markdown } from "@/components/Markdown";
 
@@ -15,7 +16,7 @@ export default function Home() {
   return (
     <main>
       <button type="button" onClick={() => setQ("")}>Reset filters</button>
-      <img src="/hero.png" alt="Product dashboard" />
+      <Image src="/hero.webp" alt="Product dashboard" width={1200} height={675} priority />
       <label htmlFor="search">Search</label>
       <input id="search" value={q} onChange={(e) => setQ(e.target.value)} />
       {docs.map((d) => (

@@ -111,6 +111,9 @@ describe("SEC-06 git history", () => {
     const hits = scanDiff(diff);
     expect(hits.length).toBe(1);
     expect(hits[0]).toMatchObject({ file: "x.ts", commit: "abcdef123456", patternId: "stripe-live-secret" });
+    // Only a hash and a redacted preview leave the worker.
+    expect(JSON.stringify(hits)).not.toContain(FAKE_STRIPE);
+    expect(hits[0].hash).toMatch(/^[0-9a-f]{64}$/);
   });
   test("worker finds a key deleted from the working tree but still in history", async () => {
     const root = tmp();
@@ -125,6 +128,27 @@ describe("SEC-06 git history", () => {
     expect(fs.length).toBe(1);
     expect(fs[0].evidence).toContain("added in commit");
     expect(fs[0].evidence).not.toContain(FAKE_STRIPE);
+    // No current env value matches: the key may have been rotated, so HIGH with a "confirm revoked" prompt.
+    expect(fs[0].severity).toBe("HIGH");
+    expect(fs[0].agentRemediationPrompt).toContain("revoked");
+    rmSync(root, { recursive: true, force: true });
+  });
+  test("a history hit whose value is still in .env.local was never rotated (CRITICAL)", async () => {
+    const root = tmp();
+    const git = (...a: string[]) => execFileSync("git", ["-C", root, ...a], { stdio: "ignore" });
+    const id = ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false"];
+    write(root, { "config.ts": `export const key = "${FAKE_STRIPE}";\n`, ".gitignore": ".env.local\n" });
+    git("init", "-q");
+    git(...id, "add", ".");
+    git(...id, "commit", "-qm", "add key");
+    write(root, { "config.ts": "export const key = process.env.STRIPE_SECRET_KEY;\n", ".env.local": `STRIPE_SECRET_KEY=${FAKE_STRIPE}\n` });
+    const ctx = await buildRepoContext(root, { config: { offline: true } });
+    const fs = (await sec06GitSecrets.run(ctx)).filter((f) => f.evidence.includes("added in commit"));
+    expect(fs.length).toBe(1);
+    expect(fs[0].severity).toBe("CRITICAL");
+    expect(fs[0].evidence).toContain("never rotated");
+    expect(fs[0].evidence).toContain(".env.local");
+    expect(JSON.stringify(fs)).not.toContain(FAKE_STRIPE);
     rmSync(root, { recursive: true, force: true });
   });
 });

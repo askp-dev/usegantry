@@ -11,6 +11,7 @@ import { collectSchema } from "./adapters";
 import { CodeIndex, detectLang } from "./code-index";
 import { loadConfig } from "./config";
 import { collectDataQueries } from "./data-queries";
+import { IMAGE_EXT, readImages } from "./images";
 import { lookupKnownPackage, type VendorRecord, vendorForEnvKey, vendorForPackage } from "./knowledge";
 import {
   enrichLicensesFromNodeModules,
@@ -80,7 +81,7 @@ export interface BuildOptions {
   maxFiles?: number;
 }
 
-function walk(root: string, ignore: Array<InstanceType<typeof Bun.Glob>>, maxFiles: number): string[] {
+function walk(root: string, ignore: Array<InstanceType<typeof Bun.Glob>>, maxFiles: number, images?: string[]): string[] {
   const out: string[] = [];
   const stack = [""];
   while (stack.length) {
@@ -98,8 +99,13 @@ function walk(root: string, ignore: Array<InstanceType<typeof Bun.Glob>>, maxFil
         if (ignore.some((g) => g.match(rel) || g.match(rel + "/"))) continue;
         stack.push(rel);
       } else if (e.isFile() || e.isSymbolicLink()) {
-        if (BINARY_EXT.test(e.name)) continue;
+        const binary = BINARY_EXT.test(e.name);
+        if (binary && !(images && IMAGE_EXT.test(e.name))) continue;
         if (ignore.some((g) => g.match(rel))) continue;
+        if (binary) {
+          images?.push(rel);
+          continue;
+        }
         out.push(rel);
         if (out.length >= maxFiles) return out.sort();
       }
@@ -164,7 +170,8 @@ export async function buildRepoContext(rootDir: string, opts: BuildOptions = {})
   const config = loadConfig(rootDir, opts.config);
   const ignoreGlobs = config.ignorePaths.map((p) => new Bun.Glob(p));
   const tWalk = performance.now();
-  const all = opts.only ?? walk(rootDir, ignoreGlobs, opts.maxFiles ?? 20000);
+  const imagePaths: string[] = [];
+  const all = opts.only ?? walk(rootDir, ignoreGlobs, opts.maxFiles ?? 20000, imagePaths);
   const fileSet = new Set(all);
   mark("walk", tWalk);
 
@@ -445,6 +452,12 @@ export async function buildRepoContext(rootDir: string, opts: BuildOptions = {})
     config,
     timings,
     partial: !!opts.only,
+    get images() {
+      // lazy: header bytes are only read when an SEO/FIN rule asks (SVGs are text files, so they come from `all`)
+      const v = readImages(rootDir, [...imagePaths, ...all.filter((f) => f.endsWith(".svg"))].sort());
+      Object.defineProperty(this, "images", { value: v });
+      return v;
+    },
     get dataQueries() {
       // lazy: only built when a VEC/CACHE rule asks, then cached on the context
       const v = collectDataQueries(all, getCode, hasFile);

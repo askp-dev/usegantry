@@ -177,6 +177,15 @@ export interface EnvEntry {
   line: number;
 }
 
+/** One attested answer: what is true and the day someone checked (YYYY-MM-DD). */
+export interface Attestation {
+  value: unknown;
+  date: string;
+}
+export interface AttestBlock {
+  [key: string]: Attestation | AttestBlock;
+}
+
 export interface GantryConfig {
   /** commercial (default) | open-source — affects LEG-02 */
   mode: "commercial" | "open-source";
@@ -202,6 +211,11 @@ export interface GantryConfig {
   /** DEP-02: versions published fewer days ago than this are held back (default 7). */
   minReleaseAgeDays?: number;
   deployTarget?: "vercel" | "cloudflare" | "aws-lambda" | "netlify" | "node" | "unknown";
+  /**
+   * Dated answers for checks code can't prove (backups, restore drills, budgets…), keyed like `backups` or
+   * `budgets.openai`. Read through `rules/attest-helpers.ts`; an answer older than 90 days counts as stale.
+   */
+  attest?: AttestBlock;
   clauses: {
     aiOutputDisclaimer: boolean;
     noTrainingApi: boolean;
@@ -255,6 +269,16 @@ export interface RepoContext {
   partial?: boolean;
   /** Vector-DB and cache client calls (lazy, see `context/data-queries.ts`). */
   dataQueries: DataQuery[];
+  /** Image files with byte size and header dimensions (lazy, see `context/images.ts`; empty on partial builds). */
+  images: ImageAsset[];
+}
+
+export interface ImageAsset {
+  path: string;
+  bytes: number;
+  format: "png" | "jpeg" | "webp" | "gif" | "avif" | "ico" | "svg" | "other";
+  width?: number;
+  height?: number;
 }
 
 export interface DataQuery {
@@ -282,8 +306,10 @@ export interface RuleDefinition {
   scope?: "file" | "repo";
   /** Opt-in rule: runs only when one of these profiles is active (`--profile airgap`, config `profiles`). */
   profiles?: string[];
+  /** Post-pass rule: reads these rules' findings, so the engine runs it after the main pass and hands them over as `prior`. */
+  after?: string[];
   /** Rules return findings; severity on a finding may be overridden per-finding. */
-  run: (ctx: RepoContext) => RuleOutput | Promise<RuleOutput>;
+  run: (ctx: RepoContext, prior?: Finding[]) => RuleOutput | Promise<RuleOutput>;
 }
 
 /** Findings plus optional side information a rule that ran wants on the report. */
@@ -353,6 +379,12 @@ export interface LegalManifest {
   subprocessors: DetectedSubprocessor[];
   piiCategories: Array<{ category: string; fields: string[]; tables: string[] }>;
   clauses: LegalClause[];
+  /** Tables that need a retention period, with the cleanup the code runs (RETENTION block, LEG-07). */
+  retention?: Array<{ table: string; period?: string; scheduled: boolean }>;
+  /** Analytics, replay and ad trackers the code loads (COOKIES block, LEG-11). */
+  trackers?: string[];
+  /** In-app data-subject request route, if any (DSR block, LEG-08). */
+  dsrRoute?: string | null;
   documents: Record<string, string>; // relPath -> full compiled content
 }
 

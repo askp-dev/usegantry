@@ -72,6 +72,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["supabase/migrations/20240101000000_init.sql", "search_path"],
   ],
   "SEC-03": [
+    ["app/api/posts/[id]/route.ts", "`post.findFirst` keyed only on a route param"],
     ["app/actions.ts", "prisma.post.delete"],
     ["app/actions.ts", "prisma.post.update"],
     ["app/api/posts/[id]/route.ts", "params.id"],
@@ -157,7 +158,10 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   "PRIV-04": [["app/layout.tsx", "posthog.init"]],
   "PRIV-05": [["app/api/chat/route.ts", "chat.completions.create"]],
   "PRIV-06": [["supabase/migrations/20240101000000_init.sql", "user-scoped PII tables"]],
-  "PRIV-07": [["next.config.js", "Strict-Transport-Security"]],
+  "PRIV-07": [
+    ["next.config.js", "Strict-Transport-Security"],
+    ["server.ts", "origin: true"],
+  ],
   "LEG-01": [["package.json", "axois"]],
   "LEG-02": [["package.json", "ffmpeg-static"]],
   "LEG-03": [
@@ -197,8 +201,81 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["app/page.tsx", "<div onClick"],
     ["app/page.tsx", "<img"],
     ["app/page.tsx", "<input"],
+    ["app/page.tsx", "<video autoplay>"],
+    ["app/page.tsx", "positive tabIndex"],
+    ["app/globals.css", "no :focus-visible"],
   ],
-  "SEO-01": [["app/layout.tsx", "robots.txt"]],
+  "SEO-01": [
+    ["app/layout.tsx", "robots.txt"],
+    ["app/layout.tsx", "apple-touch-icon"],
+  ],
+  "SEO-02": [["app/layout.tsx", "no application/ld+json"]],
+  "SEO-03": [["app/layout.tsx", 'content="noindex"']],
+  "FIN-09": [
+    ["app/page.tsx", '<img src="/hero.png"'],
+    ["public/hero.png", "2.0 MB PNG"],
+  ],
+  "FIN-10": [
+    ["app/pricing/page.tsx", 'cache: "no-store"'],
+    ["app/pricing/page.tsx", "force-dynamic"],
+    ["app/api/posts/route.ts", "public, no Cache-Control"],
+  ],
+  "LEG-07": [["legal/privacy-policy.md", "never says how long data is kept"]],
+  "LEG-08": [["legal/privacy-policy.md", "response timeframe"]],
+  "LEG-09": [
+    ["gantry.config.json", "Stripe, Inc."],
+    ["gantry.config.json", "attest.dpas.openai"],
+  ],
+  "LEG-10": [
+    ["package.json", "axois@^1.7.0: no license declared"],
+    ["package.json", "public Docker image"],
+  ],
+  "LEG-11": [["app/layout.tsx", "PostHog is not listed"]],
+  "LEG-12": [["legal/privacy-policy.md", "encrypted at rest"]],
+  "OPS-06": [
+    ["package.json", "no Sentry"],
+    ["app/api/chat/route.ts", "console logging only"],
+  ],
+  "OPS-07": [["gantry.config.json", "attest.uptime: no dated answer"]],
+  "OPS-08": [["package.json", "no @vercel/speed-insights"]],
+  "OPS-10": [
+    ["app/api/proxy/route.ts", "fetch() with no AbortSignal"],
+    ["lib/openai.ts", "OpenAI client with no timeout"],
+    ["app/api/webhook/route.ts", "Stripe client with no timeout"],
+  ],
+  "OPS-11": [
+    ["infra/main.tf", "backup_retention_period = 0"],
+    ["infra/main.tf", "skip_final_snapshot = true"],
+  ],
+  "OPS-12": [["gantry.config.json", "attest.lastRestoreDrill"]],
+  "OPS-15": [
+    ["vercel.json", "no RUNBOOK.md"],
+    ["vercel.json", "no SECURITY.md"],
+  ],
+  "OPS-16": [["vercel.json", "no stated RTO or RPO"]],
+  "OPS-18": [["app/layout.tsx", "app/not-found.tsx, app/error.tsx, app/global-error.tsx, app/loading.tsx"]],
+  "IAC-04": [["infra/main.tf", "storage_encrypted = false"]],
+  "FIN-08": [
+    ["gantry.config.json", "attest.budgets.openai"],
+    ["gantry.config.json", "attest.budgets.aws"],
+  ],
+  "CI-01": [[".github/workflows/deploy.yml", "no gitleaks, trufflehog"]],
+  "CI-02": [[".github/workflows/deploy.yml", "job `deploy` deploys on push"]],
+  "CI-03": [["package.json", "no test runner script"]],
+  "CI-04": [["vercel.json", "no workflow step after deploy"]],
+  "CI-05": [
+    [".github/workflows/deploy.yml", "permissions: write-all"],
+    [".github/workflows/deploy.yml", "pull_request_target checks out the pull request head"],
+    [".github/workflows/deploy.yml", "github.event.pull_request.title"],
+    [".github/workflows/deploy.yml", "amondnet/vercel-action@v25 (pinned to a tag"],
+  ],
+  "OPS-09": [
+    ["package.json", "prisma db push && next build"],
+    ["supabase/migrations/20261020000000_drop_legacy_plan.sql", "DROP COLUMN"],
+  ],
+  "OPS-13": [[".github/workflows/deploy.yml", "only pushed as `ghcr.io/vibe-saas/worker:latest`"]],
+  "OPS-14": [[".env.preview", "same database as .env.production"]],
+  "OPS-17": [["app/api/assistant/route.ts", "no k6, Artillery, Locust"]],
   "BAAS-01": [
     ["convex/notes.ts", "export const list = query"],
     ["convex/notes.ts", "export const remove = mutation"],
@@ -319,6 +396,58 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["handlers/orders.go", "context.Background()"],
     ["internal/admin.go", "context.TODO()"],
   ],
+  "SEC-13": [
+    ["app/api/admin/users/route.ts", "PATCH /api/admin/users: session via the `session` cookie"],
+    ["app/api/upload/route.ts", "POST /api/upload"],
+  ],
+  "SEC-14": [
+    ["app/api/posts/route.ts", "`body` reaches a database write"],
+    ["app/api/admin/users/route.ts", "`userId` reaches a database write"],
+    ["app/api/proxy/route.ts", "`target` reaches an outbound request"],
+  ],
+  "SEC-15": [
+    ["app/api/auth/login/route.ts", "POST /api/auth/login: no rate limit"],
+    ["app/api/auth/reset/route.ts", "POST /api/auth/reset: no rate limit"],
+  ],
+  "SEC-16": [["app/api/upload/route.ts", "the storage path is built from the client filename"]],
+  "SEC-17": [
+    ["app/api/admin/users/route.ts", "GET /api/admin/users is an admin route"],
+    ["app/api/admin/users/route.ts", "writes the `role` column"],
+  ],
+  "SEC-18": [
+    ["app/api/documents/route.ts", "reads `documents` (owned via owner_id)"],
+    ["app/api/posts/route.ts", "reads `Post` (owned via authorId)"],
+  ],
+  "SEC-19": [["app/api/auth/login/route.ts", "`session` cookie set without httpOnly, secure, sameSite"]],
+  "SEC-20": [
+    ["app/api/auth/reset/route.ts", "non-cryptographic source"],
+    ["app/api/auth/reset/route.ts", "token stored with no expiry"],
+    ["app/api/auth/reset/route.ts", "different response for an unknown email"],
+  ],
+  "SEC-21": [["supabase/config.toml", "enable_confirmations = false"]],
+  "SEC-22": [
+    ["lib/pg.ts", "TLS certificate verification disabled"],
+    [".env.local", "DATABASE_URL=postgresql://postgres:****@db.abcdefghijklmnop.supabase.co:5432/postgres (no sslmode)"],
+  ],
+  "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
+  "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
+  "AI-01": [
+    ["app/api/assistant/route.ts", "model output `url` used as a request URL"],
+    ["app/assistant/page.tsx", "model output `completion` rendered as raw HTML"],
+  ],
+  "AI-02": [["app/api/assistant/route.ts", "POST /api/assistant: no moderation"]],
+  "AI-03": [["app/api/assistant/route.ts", "`process.env.INTERNAL_API` interpolated"]],
+  "AI-04": [["app/api/assistant/route.ts", "holds write tools: sendEmail"]],
+  "AI-05": [["app/api/chat/route.ts", "no try/catch, onError or fallback model"]],
+  "AI-06": [["app/api/assistant/route.ts", "messages `messages` from the request body"]],
+  "AI-07": [["app/api/chat/route.ts", "model `gpt-4o` is a moving alias"]],
+  "AI-08": [["app/api/assistant/route.ts", "no promptfoo / Braintrust"]],
+  "FIN-05": [
+    ["app/api/chat/route.ts", "no max_tokens"],
+    ["app/api/assistant/route.ts", "no max_tokens"],
+  ],
+  "FIN-06": [["app/api/assistant/route.ts", "usage not stored per user"]],
+  "FIN-07": [["app/api/assistant/route.ts", "no credit/quota/plan-limit read"]],
 };
 
 let vuln: RepoContext;
@@ -380,10 +509,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 74 unique rules covering every expectation", () => {
+test("registry has 127 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(74);
-  expect(new Set(ids).size).toBe(74);
+  expect(ids.length).toBe(127);
+  expect(new Set(ids).size).toBe(127);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

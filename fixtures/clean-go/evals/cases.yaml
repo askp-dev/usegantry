@@ -1,0 +1,4 @@
+- vars: { input: "Summarise: the parties agree to a 30-day notice period." }
+  assert:
+    - type: contains
+      value: "30-day"
