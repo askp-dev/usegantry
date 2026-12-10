@@ -85,7 +85,8 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "run_active_pentest",
-    description: "Run Gantry's non-destructive live probes (PT-01..PT-06) against a locally running dev server (localhost only).",
+    description:
+      "Run Gantry's non-destructive live probes (PT-01..PT-09, PT-13, PT-14, PT-18; probes that change data stay off) against a locally running dev server (localhost only).",
     feature: "attack",
     inputSchema: {
       type: "object",

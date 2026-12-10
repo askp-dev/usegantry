@@ -53,7 +53,8 @@ The user's answers before the build started:
 | 17b. `gantry canary <url>`: live-site drift check CAN-01..05 (TLS expiry/trust, http→https, HSTS, CSP, frame + nosniff), plain GETs only, daily `gantry-canary.yml` issue workflow via `init --ci`; plus finish-up: social preview (OG image + meta), MCP/UI legal studio write the same set as `legal --sync` (quirk 36), piped `--json` truncation fix, Bun 1.3+ test fixes, roadmap-doc renames | ✅ Done 2026-12-01 on branch `claude/gantry-finish` (built on Sprint 17, merged with Sprints 18–22 on 2026-12-10): 396 tests pass on Bun 1.4.4, typecheck (core + ext + svelte-check) clean, biome clean (touched files), bench 357 ms median, compiled binary runs `canary`. `og.png` not regenerated (needs the Mac, quirk 49) |
 | 23a. Canary live checks I (passive web): shared live readers `pentest/live/` (`headers.ts` CSP/cookie/CORS, `tls.ts`, `email.ts` SPF/DMARC + `orgDomain`), CAN-06 credentialed CORS, CAN-07 login-cookie flags, CAN-08 www/apex twin, CAN-09 CSP strength, CAN-10 SPF/DMARC; `notApplicable` in the report; `HttpTrace.response.setCookies` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 576 tests pass (570 → 576), typecheck clean, biome clean (touched files). Live run on usegantry.app: CAN-02/03/08 HIGH, CAN-04/05/10 MEDIUM (quirk 55) |
 | 23b. Canary probe tier + ownership gate: `pentest/live/ownership.ts` (per-host token, `/.well-known/gantry-verify.txt` or `_gantry-verify` DNS TXT, `GANTRY_SITE_TOKEN`), `pentest/live/probes.ts` CAN-11 exposed files, CAN-12 error leakage, CAN-13 open redirect, CAN-14 reflected XSS marker, CAN-15 GraphQL introspection; `canary --probe`; `attack --allow-remote` now needs the same proof; `tracedFetch` `maxBody` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 583 tests pass, typecheck clean, biome clean (touched files). usegantry.app `--probe` refuses with setup instructions until the token is published (quirk 56) |
-| 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | ⏳ Planned; the passive halves of PT-08/10/11 shipped in 23a, so build the PT probes on `pentest/live/` |
+| 23c. Attack web probes: `pentest/web-probes.ts` PT-07 reflected XSS + SQL injection (error-based and boolean pair), PT-08 per-route credentialed CORS (GET or preflight), PT-09 CSRF (cookie vs no-cookie cross-site replay), PT-13 active-SVG upload served inline, PT-14 reset enumeration (`.invalid` address; known-vs-unknown with `--known-email`), PT-18 error leakage on malformed input; `--allow-mutations`, `--session-cookie`, `--known-email`; traces redact cookies | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 593 tests pass, typecheck clean, biome clean (touched files) (quirk 57) |
+| 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | 🟡 Mostly done via 23a–23c. Left: PT-11 DKIM (needs the provider selector from code), PT-14 token reuse + sign-in-before-verify (needs a mail catcher), PT-13 oversize stream, PT-23 leaked-key liveness (opt-in vendor calls), and the fixture additions in the brief |
 | 24. Live probes II: AI, UX & resilience (PT-12, PT-15..17, PT-19..22) | ⏳ Planned |
 
 ---
@@ -440,6 +441,16 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
 | `pentest/http.ts` | `maxBody` fetch option (probe pages keep 200 kB) |
 | `test/canary-probe.test.ts` | 7 tests: token store, file/DNS/foreign-token proofs, refusal before any probe (canary and attack), a deliberately leaky local server (all five rules, no secret values in the report, GET-only, UA count = budget), a catch-all SPA with no false positives, the budget cap, param discovery |
 
+### Sprint 23c files (attack web probes)
+| File | Purpose |
+|---|---|
+| `pentest/web-probes.ts` | `WEB_PROBES` (PT-07, 08, 09, 13, 14, 18) appended to the runner; `queryParams()` / `bodyFields()` read parameter names from the handler source |
+| `pentest/runner.ts` | Exports `Probe`/`ProbeCtx`/`ProbeOutcome`; `allowMutations`, `sessionCookie`, `knownEmail` options and CLI flags |
+| `pentest/http.ts` | Trace `request.headers` are redacted like the curl line; cookies keep names only |
+| `bin/cli.ts` | `--session-cookie`, `--known-email` (and the existing `--supabase-url`, `--anon-key`, `--tenant-token`) now take a space-separated value |
+| `test/fixtures/pentest-app/` | Route shapes only (search, items, profile, upload, reset); excluded from typecheck |
+| `test/pentest-web.test.ts` | 10 tests: param extraction, all six probes EXPLOITED on a vulnerable in-process server, no cookie in traces, nothing written without `--allow-mutations`, all BLOCKED on a hardened server |
+
 ### Sprint 8a files
 | File | Purpose |
 |---|---|
@@ -729,6 +740,14 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
     - **False-positive guards:** exposed-file checks match file content (env lines, `ref: refs/heads/`, `[core]`, `CREATE TABLE`, `Bud1`) and reject HTML, so a catch-all SPA that answers 200 everywhere is clean (tested). Evidence lists env key names only; a test asserts the secret values never appear in the report.
     - **Coverage limits:** only parameters visible on the landing page (links and GET forms) plus a few common login redirect params are tried; the repo-aware version that takes parameters from `ctx.routes` and the SEC-12/14 findings is still Sprint 23's PT-07. Open redirect only counts a 3xx `Location`, not meta refresh or JS redirects. GraphQL is tried with GET only (many servers block GET queries, so a pass isn't proof).
     - The first `--probe` run on usegantry.app created a token for that host in `~/.gantry/site-tokens.json`.
+
+57. **Attack web probe interpretations (Sprint 23c, 2026-12-10).**
+    - **Read probes by default, writes behind `--allow-mutations`.** PT-07, PT-08, PT-18 and PT-14's unknown-address check run in every `attack`. PT-09 (needs `--session-cookie` too), PT-13 (stores a file) and PT-14's known-address comparison (sends a real reset email) only run with `--allow-mutations`. Remote targets need `--allow-remote` plus the ownership proof (quirk 56). MCP and the UI only ever run the read probes on loopback.
+    - **PT-07** is GET-only and repo-guided: it only targets GET routes whose handler reads query params (`searchParams.get`, `req.query`, `request.args.get`, `c.Query`). XSS needs the inert tag back unescaped in an HTML response (JSON reflection isn't XSS). SQLi is error-based (DB error signature that the plain value didn't produce) or a boolean pair (`' OR '1'='1` returns more than `' OR '1'='2`, which matches the plain value). No time-based payloads. Body-param injection on POST is not attempted yet.
+    - **PT-09** only reports CSRF when the forged cross-site `text/plain` request succeeds **with** the cookie and is refused (401/403) **without** it, so public routes (PT-02's job) and auth flows (skipped) can't false-positive.
+    - **PT-13** sends an SVG whose `<script>` is a comment, fetches it back only from the target's own origin, and flags it when served as svg/html/xml inline with no `attachment` and no CSP sandbox. It can't delete what it uploaded, so the summary lists the paths to remove by hand.
+    - **PT-14** treats only an explicit "no account / not found" body as enumeration; a bare 404 could just mean the route is missing.
+    - **Trace redaction.** `tracedFetch` now redacts `authorization`/`apikey`/`x-api-key` in `trace.request.headers` (they were only redacted in `curl`) and reduces cookies to their names.
 
 ## 5. Remaining work (in order)
 

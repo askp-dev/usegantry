@@ -28,7 +28,7 @@ Usage:
   gantry check <https://github.com/owner/repo[/tree/ref] | path> [--json] [--md] [--online]   (--online: package-name advisory lookups)
   gantry roast <https://github.com/owner/repo[/tree/ref] | path> [--json] [--out card.svg]
   gantry badge [path] [--cert <verify-url>]
-  gantry attack --target <url> [path] [--allow-remote]   (--allow-remote needs proof you own the site)
+  gantry attack --target <url> [path] [--allow-remote] [--allow-mutations] [--session-cookie name=value] [--known-email you@test]   (PT-01..09, 13, 14, 18; --allow-remote needs proof you own the site; --allow-mutations lets CSRF/upload/reset probes change data)
   gantry canary <https://your-site> [--json] [--min-days 21] [--probe]   (live TLS, HTTPS, HSTS, CSP, frame, CORS, cookie, www-twin and SPF/DMARC check; plain GETs and DNS only. --probe adds read-only active checks CAN-11..15 and needs proof you own the site)
   gantry ui [path] [--port 4400]
   gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--no-hooks] [--pre-commit]
@@ -46,7 +46,21 @@ export function parseArgs(argv: string[]): { cmd: string; path: string; position
     if (!a.startsWith("--")) positional.push(a);
     else if (a.includes("=")) flags[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
     else if (
-      ["--target", "--port", "--out", "--agent", "--profile", "--cert", "--only", "--min-days"].includes(a) &&
+      [
+        "--target",
+        "--port",
+        "--out",
+        "--agent",
+        "--profile",
+        "--cert",
+        "--only",
+        "--min-days",
+        "--supabase-url",
+        "--anon-key",
+        "--tenant-token",
+        "--session-cookie",
+        "--known-email",
+      ].includes(a) &&
       rest[i + 1] &&
       !rest[i + 1].startsWith("--")
     )

@@ -14,5 +14,6 @@
     "noEmit": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["packages/core/src/**/*.ts", "packages/mcp/src/**/*.ts", "packages/signer/src/**/*.ts", "packages/signer/scripts/**/*.ts", "packages/core/test/**/*.ts", "scripts/**/*.ts"]
+  "include": ["packages/core/src/**/*.ts", "packages/mcp/src/**/*.ts", "packages/signer/src/**/*.ts", "packages/signer/scripts/**/*.ts", "packages/core/test/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["packages/core/test/fixtures/pentest-app/**"]
 }
