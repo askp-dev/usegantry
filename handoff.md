@@ -51,7 +51,8 @@ The user's answers before the build started:
 | 21. AI guardrails & token spend: shared LLM call-site extractor `rules/llm-sites.ts` (+ moderation/eval vocabularies), model alias table `data/model-aliases.json`, AI-01..08, FIN-05..07 | ✅ Done: 524 tests pass (on top of the Sprint 20 commit), typecheck clean, biome clean (touched files), bench 378 ms median, each new rule ≤ 5 ms cold on the 500-file bench (≤ 41 ms on a stress repo where all 160 generated routes are LLM agent routes; ~25 ms of that is the shared, cached extraction), registry 106 → 117, vulnerable-saas fires 89 distinct rules, clean-saas silent on all new rules |
 | 22. Legal compiler & public surface: image header reader `context/images.ts` (`ctx.images`, lazy), public-surface readers `rules/finops-ops/site.ts`, legal facts `rules/legal/legal-facts.ts` (retention tables + cleanup, trackers, EU/CA signals, DSR, shipped artifacts), claim table `compilers/claims.ts`, post-pass rules (`definePostRule`, `RuleDefinition.after`, engine second pass), compiler `RETENTION`/`COOKIES`/`DSR` blocks + `THIRD_PARTY_NOTICES.md`, LEG-07..12, SEO-02/03, FIN-09/10; A11Y-01 + SEO-01 extensions | ✅ Done: 553 tests pass (on top of the Sprint 21 commit), typecheck clean, biome clean (touched files), bench 421 ms median (was 378), each new rule ≤ 12.3 ms cold on the 535-file bench (A11Y-01 12.3, LEG-12 11.0 standalone / 0.6 ms as a post-pass, FIN-10 9.8, FIN-09 8.7, LEG-08 8.5, the rest ≤ 1.5), registry 117 → 127, vulnerable-saas fires 99 distinct rules, clean-saas silent on all new rules and extensions |
 | 17b. `gantry canary <url>`: live-site drift check CAN-01..05 (TLS expiry/trust, http→https, HSTS, CSP, frame + nosniff), plain GETs only, daily `gantry-canary.yml` issue workflow via `init --ci`; plus finish-up: social preview (OG image + meta), MCP/UI legal studio write the same set as `legal --sync` (quirk 36), piped `--json` truncation fix, Bun 1.3+ test fixes, roadmap-doc renames | ✅ Done 2026-12-01 on branch `claude/gantry-finish` (built on Sprint 17, merged with Sprints 18–22 on 2026-12-10): 396 tests pass on Bun 1.4.4, typecheck (core + ext + svelte-check) clean, biome clean (touched files), bench 357 ms median, compiled binary runs `canary`. `og.png` not regenerated (needs the Mac, quirk 49) |
-| 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | ⏳ Planned |
+| 23a. Canary live checks I (passive web): shared live readers `pentest/live/` (`headers.ts` CSP/cookie/CORS, `tls.ts`, `email.ts` SPF/DMARC + `orgDomain`), CAN-06 credentialed CORS, CAN-07 login-cookie flags, CAN-08 www/apex twin, CAN-09 CSP strength, CAN-10 SPF/DMARC; `notApplicable` in the report; `HttpTrace.response.setCookies` | ✅ Done 2026-12-10 on `claude/gantry-finish` (committed locally, not pushed): 576 tests pass (570 → 576), typecheck clean, biome clean (touched files). Live run on usegantry.app: CAN-02/03/08 HIGH, CAN-04/05/10 MEDIUM (quirk 55) |
+| 23. Live probes I: web security (PT-07..11, PT-13/14/18/23) | ⏳ Planned; the passive halves of PT-08/10/11 shipped in 23a, so build the PT probes on `pentest/live/` |
 | 24. Live probes II: AI, UX & resilience (PT-12, PT-15..17, PT-19..22) | ⏳ Planned |
 
 ---
@@ -418,6 +419,16 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
 | `test/canary.test.ts`, `init.test.ts`, `distribution.test.ts`, `deps.test.ts` | 17 canary tests (mocked fetch + live local server + real TLS handshake with an openssl self-signed cert, skipped without openssl); workflow assertions; async spawn so the in-process server isn't blocked; DEP-02 age race |
 | Site / docs | OG image (`site/static/og.png`, `site/scripts/gen-og.ts`, `bun run og`, macOS only) + og/twitter meta and canonical; per-page titles; FlowSchematic keyboard-scrollable; `/docs` command row + privacy line; README row; `docs/check-json.md` canary section |
 
+### Sprint 23a files (canary live checks I)
+| File | Purpose |
+|---|---|
+| `pentest/live/headers.ts` | Pure header readers: `parseCsp()`, `frameAncestors()` (moved from canary), `weakScriptPolicy()`, `parseSetCookie()`/`isSessionCookie()`/`sessionCookieProblems()`, `corsEchoesWithCredentials()`, `PROBE_ORIGIN` (`https://evil.gantry.test`) |
+| `pentest/live/tls.ts` | `readTlsCertificate()` + `TlsInfo` (moved from canary; canary re-exports both) |
+| `pentest/live/email.ts` | `DnsLookup` seam + `systemDns()` (3 s, 2 tries), `orgDomain()` (2 labels, 3 under `co.uk`-style, null for IPs and platform subdomains), `checkEmailAuth()` (SPF/DMARC/MX → problems with severities) |
+| `pentest/canary.ts` | CAN-06..10, `dns` option, `notApplicable` list, renderer prints n/a lines |
+| `pentest/http.ts`, `context/types.ts` | `tracedFetch` records each `Set-Cookie` in `response.setCookies` |
+| `test/canary.test.ts` | +6 tests (fake DNS for every test, cookie/CORS mock), clean-site test now allows exactly one `Origin` header |
+
 ### Sprint 8a files
 | File | Purpose |
 |---|---|
@@ -688,6 +699,18 @@ This is a Next 15 + Supabase + Prisma + Stripe + OpenAI app, seeded to trigger m
     - `/ponytail-review` still isn't installed. Reviewed by hand: de-exported `section`, `autoBlock`, `RetentionTable`, `Tracker`, `PolicyClaim`, `renderNotices`; folded LEG-09's register lookup into one `some()`. Nothing detection-related was removed.
 
 ---
+
+55. **Canary live checks I interpretations (Sprint 23a, 2026-12-10).**
+    - **Still passive.** New traffic per run: one GET with `Origin: https://evil.gantry.test` (no cookies), up to one GET + one TLS handshake on the www/apex twin, and TXT/MX/A lookups. No probe that a browser visit couldn't also produce. The active tier (`--probe`: exposed files, error leakage, open redirect, GET-only XSS marker, GraphQL introspection) is next and will require proof of ownership for non-local hosts.
+    - **IDs.** Canary keeps `CAN-xx` (the 0.1.4 workflow and issues use them). They are the canary-side IDs for the passive halves of PT-08 (CAN-04..07, 09), PT-10 (CAN-01..03, 08) and PT-11 (CAN-10); PT probes should import from `pentest/live/` instead of re-implementing.
+    - **`notApplicable` vs `skipped`.** Nothing to check (no CSP to grade, no login cookie on the landing page, no twin in DNS, a platform subdomain) is `notApplicable` and doesn't stop the workflow closing the issue; a check that failed to run (DNS timeout, CORS request error) is `skipped` and keeps it open.
+    - **CAN-06** only fires when the foreign origin is echoed **with** credentials; a public echo without credentials is fine. Only the landing page is asked (API routes need the repo's route list: PT-08).
+    - **CAN-07** only judges login-looking names (`sess|sid|auth|token|jwt|remember|login`, not `csrf/xsrf`), skips deletions (`Max-Age=0`) and doesn't ask HttpOnly of Supabase's `sb-*-auth-token` (read from JS by design). Most apps set the session cookie only at login, which a passive check never sees, so n/a is the common result.
+    - **CAN-08** runs only for an apex or `www.` URL on the default port. A twin with DNS but no TLS listener is a notice, not a finding (some domains point www at nothing on purpose).
+    - **CAN-09** is per policy: one strong enforced policy is enough. `'unsafe-eval'` isn't flagged (too common in framework builds to be signal).
+    - **CAN-10** uses an approximate registrable domain (no public suffix list). Bun's resolver answers ENOTFOUND for both "no such name" and "no TXT record", so absent records are treated as absent and only other DNS errors skip. DKIM isn't checked (the selector depends on the mail provider, which only the repo knows: PT-11).
+    - **No TLS-version check.** Bun's client can't reliably offer TLS 1.0/1.1, so "server still accepts legacy TLS" can't be told from "our client refused"; left out rather than reported as a pass.
+    - **Live result (2026-12-10, usegantry.app):** CAN-02 HIGH (http serves 200), CAN-03 HIGH (no HSTS), CAN-08 HIGH (http://www serves 200), CAN-04/05 MEDIUM (no CSP/frame/nosniff), CAN-10 MEDIUM (no SPF/DMARC; the domain sends no mail, so `v=spf1 -all` + `p=reject` fixes it). Cert valid 40 days (Google Trust Services). Fix with a `site/static/_headers` file and the Cloudflare "Always use HTTPS" setting.
 
 ## 5. Remaining work (in order)
 

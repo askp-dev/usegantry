@@ -3,9 +3,40 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { frameAncestors, main, readTlsCertificate, renderCanaryText, runCanary, type TlsInfo } from "../src/pentest/canary";
+import {
+  type CanaryOptions,
+  frameAncestors,
+  main,
+  readTlsCertificate,
+  runCanary as realRunCanary,
+  renderCanaryText,
+  type TlsInfo,
+} from "../src/pentest/canary";
+import { checkEmailAuth, type DnsLookup, orgDomain } from "../src/pentest/live/email";
+import { parseCsp, sessionCookieProblems, weakScriptPolicy } from "../src/pentest/live/headers";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
+
+const nxdomain = () => Object.assign(new Error("queryTxt ENOTFOUND"), { code: "ENOTFOUND" });
+/** Fake public DNS. Defaults: a domain that sends no mail and says so, and no www/apex twin. */
+function fakeDns(o: { txt?: Record<string, string[]>; mx?: Record<string, string[]>; hosts?: string[]; fail?: boolean } = {}): DnsLookup {
+  const txt = o.txt ?? { "app.example": ["v=spf1 -all"], "_dmarc.app.example": ["v=DMARC1; p=reject"] };
+  return {
+    async resolveTxt(name) {
+      if (o.fail) throw Object.assign(new Error("queryTxt ETIMEOUT"), { code: "ETIMEOUT" });
+      if (!txt[name]) throw nxdomain();
+      return txt[name].map((t) => [t]);
+    },
+    async resolveMx(name) {
+      return (o.mx?.[name] ?? []).map((exchange) => ({ exchange, priority: 10 }));
+    },
+    async hasAddress(name) {
+      return (o.hosts ?? []).includes(name);
+    },
+  };
+}
+/** Every test runs against fake DNS unless it passes its own. */
+const runCanary = (url: string, opts: CanaryOptions = {}) => realRunCanary(url, { dns: fakeDns(), ...opts });
 const inDays = (d: number) => new Date(NOW.getTime() + d * 86_400_000).toUTCString();
 const tlsOk =
   (days = 80): (() => Promise<TlsInfo>) =>
@@ -17,14 +48,18 @@ const GOOD = {
 };
 
 /** Answer by URL from a table; anything unlisted is a connection error (port closed). */
-function mockFetch(routes: Record<string, { status?: number; headers?: Record<string, string> }>) {
+function mockFetch(routes: Record<string, { status?: number; headers?: Record<string, string>; cookies?: string[]; cors?: Record<string, string> }>) {
   const seen: Array<{ url: string; init?: RequestInit }> = [];
   const spy = spyOn(globalThis, "fetch").mockImplementation((async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     seen.push({ url, init });
     const r = routes[url];
     if (!r) throw new TypeError(`connect ECONNREFUSED ${url}`);
-    return new Response("<html></html>", { status: r.status ?? 200, headers: r.headers ?? {} });
+    const headers = new Headers(r.headers ?? {});
+    for (const c of r.cookies ?? []) headers.append("set-cookie", c);
+    const origin = new Headers(init?.headers).get("origin");
+    if (origin) for (const [k, v] of Object.entries(r.cors ?? {})) headers.set(k, v.replace("$ORIGIN", origin));
+    return new Response("<html></html>", { status: r.status ?? 200, headers });
   }) as typeof fetch);
   return { seen, spy };
 }
@@ -33,7 +68,7 @@ afterEach(() => (globalThis.fetch as unknown as { mockRestore?: () => void }).mo
 const ids = (r: Awaited<ReturnType<typeof runCanary>>) => r.findings.map((f) => `${f.ruleId}:${f.severity}`).sort();
 
 describe("runCanary on a production-style https site", () => {
-  test("clean site: no findings, only GETs with no credentials", async () => {
+  test("clean site: no findings, only GETs with no credentials (one carries a foreign Origin)", async () => {
     const { seen } = mockFetch({
       "https://app.example/": { headers: GOOD },
       "http://app.example/": { status: 301, headers: { location: "https://app.example/" } },
@@ -42,11 +77,17 @@ describe("runCanary on a production-style https site", () => {
     expect(r.findings).toEqual([]);
     expect(r.tls?.daysLeft).toBe(80);
     expect(r.headers["strict-transport-security"]).toBe(GOOD["strict-transport-security"]);
+    const withHeaders = seen.filter((s) => Object.keys((s.init?.headers as Record<string, string>) ?? {}).length);
+    expect(withHeaders.map((s) => s.init?.headers)).toEqual([{ origin: "https://evil.gantry.test" }]);
     for (const s of seen) {
       expect(s.init?.method ?? "GET").toBe("GET");
       expect(s.init?.body).toBeUndefined();
-      expect(Object.keys((s.init?.headers as Record<string, string>) ?? {})).toEqual([]);
     }
+    expect(r.skipped).toEqual([]);
+    // This site sets no login cookie and has no www twin in DNS.
+    expect(r.notApplicable.sort()).toEqual(["CAN-07", "CAN-08"]);
+    expect(renderCanaryText(r)).toContain("CAN-08 not applicable");
+    expect(renderCanaryText(r)).not.toContain("✓ CAN-07");
   });
 
   test("drift: missing HSTS/CSP/frame headers, http served, cert expiring", async () => {
@@ -204,7 +245,7 @@ describe("runCanary on a production-style https site", () => {
     const expired = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(-3) });
     expect(expired.error).toBeUndefined();
     expect(ids(expired)).toEqual(["CAN-01:CRITICAL"]);
-    expect(expired.skipped).toEqual(["CAN-02", "CAN-03", "CAN-04", "CAN-05"]);
+    expect(expired.skipped).toEqual(["CAN-02", "CAN-03", "CAN-04", "CAN-05", "CAN-06", "CAN-07", "CAN-08", "CAN-09", "CAN-10"]);
     expect(expired.notices.join(" ")).toContain("only the certificate was checked");
     expect(renderCanaryText(expired)).toContain("CAN-04 not checked");
 
@@ -224,6 +265,136 @@ describe("runCanary on a production-style https site", () => {
   });
 });
 
+const REDIRECT = { status: 301, headers: { location: "https://app.example/" } };
+
+describe("canary web checks beyond headers (CAN-06..CAN-10)", () => {
+  test("CAN-06: an echoed Origin with credentials is HIGH; an echo without credentials is fine", async () => {
+    mockFetch({
+      "https://app.example/": { headers: GOOD, cors: { "access-control-allow-origin": "$ORIGIN", "access-control-allow-credentials": "true" } },
+      "http://app.example/": REDIRECT,
+    });
+    const r = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
+    expect(ids(r)).toEqual(["CAN-06:HIGH"]);
+    expect(r.findings[0].evidence).toContain("evil.gantry.test");
+
+    mockFetch({ "https://app.example/": { headers: GOOD, cors: { "access-control-allow-origin": "$ORIGIN" } }, "http://app.example/": REDIRECT });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk() }))).toEqual([]);
+  });
+
+  test("CAN-07: login cookies need Secure + HttpOnly (HIGH) and SameSite (MEDIUM); analytics and CSRF cookies are ignored", async () => {
+    const route = (cookies: string[]) => mockFetch({ "https://app.example/": { headers: GOOD, cookies }, "http://app.example/": REDIRECT });
+    route(["session=abc; Path=/", "_ga=GA1.2; Path=/", "csrf_token=x; Path=/"]);
+    const r = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
+    expect(ids(r)).toEqual(["CAN-07:HIGH"]);
+    expect(r.findings[0].evidence).toContain("session (missing Secure, HttpOnly, SameSite)");
+    expect(r.findings[0].evidence).not.toContain("_ga");
+
+    route(["__Secure-next-auth.session-token=abc; Path=/; Secure; HttpOnly"]);
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk() }))).toEqual(["CAN-07:MEDIUM"]);
+
+    route(["session=abc; Path=/; Secure; HttpOnly; SameSite=Lax", "auth=; Max-Age=0"]);
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk() }))).toEqual([]);
+
+    // Cookies set on a redirect hop count too.
+    mockFetch({
+      "https://app.example/": { status: 302, headers: { location: "https://app.example/home" }, cookies: ["sid=1; Path=/; HttpOnly; SameSite=Lax"] },
+      "https://app.example/home": { headers: GOOD },
+      "http://app.example/": REDIRECT,
+    });
+    const hop = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
+    expect(ids(hop)).toEqual(["CAN-07:HIGH"]);
+    expect(hop.findings[0].title).toContain("Secure");
+  });
+
+  test("cookie and CSP readers", () => {
+    expect(sessionCookieProblems(["sb-abc-auth-token=x; Secure; SameSite=Lax"], true)).toEqual([]); // Supabase reads it from JS by design
+    expect(sessionCookieProblems(["token=x; HttpOnly; SameSite=None"], true)[0].missing).toEqual(["Secure", "SameSite other than None"]);
+    expect(sessionCookieProblems(["session=x; HttpOnly; SameSite=Strict"], false)).toEqual([]); // Secure only matters on https
+    expect(parseCsp("default-src 'self'; script-src 'self', img-src *")).toHaveLength(2);
+    expect(weakScriptPolicy("default-src 'self'")).toEqual([]);
+    expect(weakScriptPolicy("script-src 'self' 'unsafe-inline'")[0]).toContain("unsafe-inline");
+    expect(weakScriptPolicy("script-src 'nonce-r4nd' 'unsafe-inline' 'strict-dynamic' https:")).toEqual([]);
+    expect(weakScriptPolicy("script-src * ")[0]).toContain("any site");
+    expect(weakScriptPolicy("img-src 'self'")[0]).toContain("aren't restricted");
+    // A script must pass every policy, so one strong policy is enough.
+    expect(weakScriptPolicy("script-src 'unsafe-inline', script-src 'self'")).toEqual([]);
+    expect(weakScriptPolicy(null)).toEqual([]);
+  });
+
+  test("CAN-09: an enforced CSP that allows inline scripts is MEDIUM", async () => {
+    mockFetch({
+      "https://app.example/": {
+        headers: { ...GOOD, "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'" },
+      },
+      "http://app.example/": REDIRECT,
+    });
+    const r = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
+    expect(ids(r)).toEqual(["CAN-09:MEDIUM"]);
+    expect(r.findings[0].agentRemediationPrompt).toContain("nonce");
+  });
+
+  test("CAN-08: the www twin needs a valid certificate and an https redirect; no twin in DNS is fine", async () => {
+    const routes = { "https://app.example/": { headers: GOOD }, "http://app.example/": REDIRECT, "http://www.app.example/": { status: 200 } };
+    mockFetch(routes);
+    const byHost =
+      (bad: string) =>
+      async (host: string): Promise<TlsInfo> =>
+        host === bad ? { authorized: false, authorizationError: "ERR_TLS_CERT_ALTNAME_INVALID", validTo: inDays(60) } : tlsOk()();
+    const dns = fakeDns({ hosts: ["www.app.example"] });
+    const r = await runCanary("https://app.example", { now: NOW, readTls: byHost("www.app.example"), dns });
+    expect(ids(r)).toEqual(["CAN-08:HIGH"]);
+    expect(r.findings[0].evidence).toContain("fails verification");
+    expect(r.findings[0].evidence).toContain("answers 200");
+    expect(r.tls?.authorized).toBe(true); // the report's certificate is still the main site's
+
+    mockFetch({ ...routes, "http://www.app.example/": { status: 301, headers: { location: "https://app.example/" } } });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns }))).toEqual([]);
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: byHost("www.app.example") }))).toEqual([]); // no www record
+
+    // A twin already reached through the redirect chain isn't checked twice, and subdomains have no twin.
+    mockFetch({
+      "https://app.example/": { status: 301, headers: { location: "https://www.app.example/" } },
+      "https://www.app.example/": { headers: GOOD },
+      "http://app.example/": REDIRECT,
+    });
+    expect(ids(await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns }))).toEqual([]);
+  });
+
+  test("CAN-10: SPF and DMARC, for domains that send mail and for ones that don't", async () => {
+    expect(orgDomain("www.shop.co.uk")).toBe("shop.co.uk");
+    expect(orgDomain("app.example.com")).toBe("example.com");
+    expect(orgDomain("tenant.vercel.app")).toBeNull();
+    expect(orgDomain("10.0.0.1")).toBeNull();
+
+    const mail = fakeDns({
+      txt: { "app.example": ["v=spf1 include:_spf.resend.com ~all", "google-site-verification=x"], "_dmarc.app.example": ["v=DMARC1; p=none"] },
+      mx: { "app.example": ["mx.resend.com"] },
+    });
+    expect((await checkEmailAuth("app.example", mail))?.problems.map((p) => p.severity)).toEqual(["MEDIUM"]);
+
+    mockFetch({ "https://app.example/": { headers: GOOD }, "http://app.example/": REDIRECT });
+    const noDmarc = fakeDns({ txt: { "app.example": ["v=spf1 include:sendgrid.net +all"] }, mx: { "app.example": ["mx.example"] } });
+    const r = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: noDmarc });
+    expect(ids(r)).toEqual(["CAN-10:HIGH"]);
+    expect(r.findings[0].file).toBe("dns:app.example");
+    expect(r.findings[0].evidence).toContain("+all");
+    expect(r.findings[0].evidence).toContain("no DMARC");
+
+    const silent = fakeDns({ txt: { "app.example": ["some-verification=1"] } });
+    const s = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: silent });
+    expect(ids(s)).toEqual(["CAN-10:MEDIUM"]);
+    expect(s.findings[0].agentRemediationPrompt).toContain("v=spf1 -all");
+
+    // DNS that times out is a skip, never a pass. No records at all is a domain anyone can spoof.
+    const down = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: fakeDns({ fail: true }) });
+    expect(down.findings).toEqual([]);
+    expect(down.skipped).toEqual(["CAN-10"]);
+    expect(renderCanaryText(down)).toContain("CAN-10 not checked");
+    const bare = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: fakeDns({ txt: {} }) });
+    expect(ids(bare)).toEqual(["CAN-10:MEDIUM"]);
+  });
+});
+
 describe("runCanary against a live local server", () => {
   let server: ReturnType<typeof Bun.serve>;
   let headers: Record<string, string> = {};
@@ -237,7 +408,7 @@ describe("runCanary against a live local server", () => {
     const r = await runCanary(`http://127.0.0.1:${server.port}/`);
     expect(ids(r)).toEqual(["CAN-04:MEDIUM", "CAN-05:MEDIUM"]);
     expect(r.notices.join(" ")).toContain("TLS, HTTPS and HSTS checks skipped");
-    expect(r.skipped.sort()).toEqual(["CAN-01", "CAN-02", "CAN-03"]);
+    expect(r.skipped.sort()).toEqual(["CAN-01", "CAN-02", "CAN-03", "CAN-08", "CAN-10"]);
     expect(renderCanaryText(r)).toContain("CAN-03 not checked");
     expect(renderCanaryText(r)).not.toContain("✓ CAN-01");
     headers = { "content-security-policy": "default-src 'self'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };

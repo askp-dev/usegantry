@@ -27,7 +27,7 @@ _Generated 2026-10-26 from the [Gantry Check Catalog](https://claude.ai/artifact
 
 Run 18 first. Sprints 19, 20 and 21 come next; 19 and 20 can run in either order. Sprint 21 needs 20, Sprint 22 needs 18 and 20, Sprint 23 needs 20, and Sprint 24 needs 21. These numbers follow the Sprint 17 that `handoff.md` already records.
 
-The parked `gantry canary` idea in `handoff.md` §5 overlaps PT-08 and PT-10 (Sprint 23). Build those probes so a scheduled canary can reuse them later.
+The parked `gantry canary` idea in `handoff.md` §5 overlaps PT-08 and PT-10 (Sprint 23). Build those probes so a scheduled canary can reuse them later. **Update 2026-12-10 (Sprint 23a):** the passive halves of PT-08, PT-10 and PT-11 shipped as canary CAN-06..10 with shared readers in `packages/core/src/pentest/live/` (`headers.ts`, `tls.ts`, `email.ts`). Sprint 23's probes should import those and add only what needs the repo or an active request (per-route CORS, DKIM selector, CSRF, XSS markers).
 
 ---
 

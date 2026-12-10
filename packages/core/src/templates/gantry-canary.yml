@@ -1,6 +1,7 @@
 # Gantry daily canary (installed by `gantry init --ci`).
 # Checks the live site once a day for drift: TLS certificate expiry, http→https redirect, HSTS, CSP and
-# frame / nosniff headers. It sends plain GET requests to your site, like a browser visit, and nothing else.
+# frame / nosniff headers, credentialed CORS, login-cookie flags, the www/apex twin, CSP strength and
+# SPF/DMARC. It sends plain GET requests to your site, like a browser visit, plus public DNS lookups.
 # Opens or updates ONE issue labelled `gantry-canary`, and closes it once the site is clean. Never commits.
 #
 # Set the URL once: Settings → Secrets and variables → Actions → Variables → New variable
@@ -61,7 +62,7 @@ jobs:
             else gh issue create --title "Gantry canary: the live site needs attention" --label gantry-canary --body-file body.md
             fi
           elif [ -n "$open" ] && [ "$(jq '.skipped | length' "$report")" -eq 0 ]; then
-            gh issue close "$open" --comment "Resolved: certificate, HTTPS and security headers all pass again."
+            gh issue close "$open" --comment "Resolved: every canary check passes again."
           elif [ -n "$open" ]; then
             # Some checks could not run today, so a clean result doesn't prove the issue is fixed. Leave it open.
             jq -r '"Issue left open: not checked today: \(.skipped | join(", "))."' "$report" | tee -a "$GITHUB_STEP_SUMMARY"

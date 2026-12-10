@@ -393,7 +393,13 @@ export type PentestEventType = "PROBE_START" | "HTTP_TRACE" | "PROBE_RESULT" | "
 export interface HttpTrace {
   probeId: string;
   request: { method: string; url: string; headers: Record<string, string>; body?: string };
-  response?: { status: number; headers: Record<string, string>; bodySnippet: string };
+  response?: {
+    status: number;
+    headers: Record<string, string>;
+    bodySnippet: string;
+    /** Each Set-Cookie header on its own (the `headers` map joins them). */
+    setCookies?: string[];
+  };
   error?: string;
   latencyMs: number;
   curl: string;

@@ -75,8 +75,9 @@ and `advisoriesAsOf`.
   "status": 200,
   "tls": { "authorized": true, "validTo": "Feb 27 06:12:01 2027 GMT", "daysLeft": 87, "issuer": "Let's Encrypt", "subject": "app.com" },
   "headers": { "strict-transport-security": "max-age=63072000", "content-security-policy": null, "...": "..." },
-  "findings": [ /* Finding, ruleId CAN-01..CAN-05, file = the URL checked */ ],
+  "findings": [ /* Finding, ruleId CAN-01..CAN-10, file = the URL checked (CAN-10: "dns:<domain>") */ ],
   "skipped": [ "CAN-02" ],                      // checks that couldn't run (why is in notices): neither passed nor failed
+  "notApplicable": [ "CAN-07" ],                // nothing to check on this site (no login cookie, no CSP, no www twin): not a failure
   "notices": [ "..." ],                         // checks that couldn't run, error pages, off-site redirects
   "error": "..."                                // only when the site didn't answer at all; nothing else was checked
 }
@@ -86,9 +87,19 @@ Rules: `CAN-01` certificate expired or untrusted (CRITICAL), expiring within 7 d
 (default 21, MEDIUM); `CAN-02` site on plain http (CRITICAL) or http:// not redirecting to https:// (HIGH); `CAN-03`
 HSTS missing or `max-age=0` (HIGH) or under 180 days (MEDIUM); `CAN-04` no enforcing CSP (MEDIUM); `CAN-05` no
 frame protection or `nosniff` (MEDIUM); a CSP `frame-ancestors` directive decides framing when present (`*` or a bare
-scheme like `https:` counts as none), and `X-Frame-Options` only counts without one. If a broken certificate stops
+scheme like `https:` counts as none), and `X-Frame-Options` only counts without one. `CAN-06` the page echoes a foreign
+`Origin` (`https://evil.gantry.test`) with `Access-Control-Allow-Credentials: true` (HIGH); `CAN-07` a login-looking
+cookie set on the page or a redirect hop lacks `Secure` or `HttpOnly` (HIGH) or `SameSite` (MEDIUM; analytics and CSRF
+cookies are ignored, and Supabase's JS-read `sb-*-auth-token` isn't asked for HttpOnly); `CAN-08` the www/apex twin of an
+apex or www URL resolves but has a bad certificate or serves plain http (HIGH; expiring within `--min-days` is MEDIUM);
+`CAN-09` the enforced CSP still lets injected scripts run (`'unsafe-inline'` without a nonce/hash/`'strict-dynamic'`, or
+`*`/`https:`/`data:` script sources; MEDIUM); `CAN-10` SPF/DMARC on the registrable domain: a domain with MX or SPF
+needs one SPF record without `+all` and a DMARC record (HIGH), `p=none` or `?all` is MEDIUM, and a domain that sends no
+mail should publish `v=spf1 -all` and DMARC `p=reject` (MEDIUM). Platform subdomains (`*.vercel.app`, `*.github.io`, …)
+are not applicable for CAN-08/10. If a broken certificate stops
 the page loading, the report has the `CAN-01` finding with CAN-02..05 in `skipped` rather than an `error`. Exit 0 when
-clean or MEDIUM only, 1 on CRITICAL/HIGH, 2 on a bad URL or an unreachable site. It sends only GETs with no cookies, tokens or body, plus one TLS handshake.
+clean or MEDIUM only, 1 on CRITICAL/HIGH, 2 on a bad URL or an unreachable site. It sends only GETs with no cookies, tokens or body (one of them carries the foreign `Origin` header), TLS handshakes to
+the site and its twin, and TXT/MX/A lookups in public DNS.
 
 `gantry init --ci` also writes `.github/workflows/gantry-canary.yml`, which runs it daily against the repository
 variable `GANTRY_CANARY_URL` (the job is skipped until that is set) and keeps **one** issue labelled
