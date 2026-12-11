@@ -86,7 +86,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "run_active_pentest",
     description:
-      "Run Gantry's non-destructive live probes (PT-01..PT-09, PT-13, PT-14, PT-18, PT-24..PT-28 for middleware auth bypass, forged JWTs, SSRF, path traversal and command/template injection, and PT-29..PT-32/PT-35 for privilege escalation, unauthenticated model spend, model-output XSS, login throttling and mass assignment; probes that change data stay off) against a locally running dev server (localhost only).",
+      "Run Gantry's non-destructive live probes (PT-01..PT-09, PT-13, PT-14, PT-18, PT-24..PT-28 for middleware auth bypass, forged JWTs, SSRF, path traversal and command/template injection, PT-29..PT-32/PT-35 for privilege escalation, unauthenticated model spend, model-output XSS, login throttling and mass assignment, PT-34/PT-36 for OAuth redirect_uri/state/PKCE and GraphQL alias/batch amplification, and PT-11 DKIM; probes that change data stay off) against a locally running dev server (localhost only).",
     feature: "attack",
     inputSchema: {
       type: "object",

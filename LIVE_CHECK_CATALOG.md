@@ -42,10 +42,10 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | CAN-03 | HSTS on with a long max-age | P | HIGH | ✅ |
 | CAN-08 | www/apex twin has a valid certificate and redirects | P | HIGH | ✅ |
 | CAN-10 | SPF and DMARC stop email spoofing | P | HIGH | ✅ |
-| PT-11 | DKIM for the sending provider (selector from the repo) | A | HIGH | ⏳ 23 |
+| PT-11 | DKIM for the sending provider (selector from the repo) | A | HIGH | ✅ |
 | CAN-20 | **Dangling DNS / subdomain takeover**: subdomains from certificate transparency whose CNAME points at an unclaimed Vercel, Netlify, Heroku, GitHub Pages, S3, Azure or Fly target (fingerprint the provider's "no such app" page) | P | CRIT | ✅ |
 | CAN-21 | **Forgotten environments**: `staging.`, `dev.`, `preview.`, `*-git-*.vercel.app` hosts from CT logs that answer without auth | P | HIGH | ✅ |
-| CAN-22 | Legacy TLS 1.0/1.1 accepted (needs an OpenSSL client that can offer them; skip, never pass, when it can't) | P | MEDIUM | 🆕 |
+| CAN-22 | Legacy TLS 1.0/1.1 accepted (needs an OpenSSL client that can offer them; skip, never pass, when it can't) | P | MEDIUM | ✅ |
 
 ### 2. Browser-side headers and page integrity
 
@@ -58,7 +58,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | CAN-09 | CSP actually blocks injected scripts | P | MEDIUM | ✅ |
 | PT-08 | Credentialed CORS per API route | A | HIGH | ✅ |
 | CAN-19 | **Compromised or unpinned third-party scripts**: page loads scripts from known-hijacked CDNs (polyfill.io-style list in `data/`), `@latest`/unversioned CDN URLs, or cross-origin scripts with no `integrity` from a host that isn't a major first-party SDK | P | HIGH | 🆕 |
-| CAN-23 | Authenticated or user-specific responses cacheable by shared caches (`Cache-Control: public`/missing on pages that set cookies) | P | MEDIUM | 🆕 |
+| CAN-23 | Authenticated or user-specific responses cacheable by shared caches (`Cache-Control: public`/missing on pages that set cookies) | P | MEDIUM | ✅ |
 
 ### 3. Exposed data, secrets and admin surfaces
 
@@ -88,8 +88,8 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | PT-14b | Reset token reuse, expiry, sign-in before verifying (mail catcher) | M | HIGH | ⏳ 23 |
 | PT-25 | **Forged JWT accepted**: send `alg: none`, a token signed with a guessed weak secret, and an expired token to authed routes; any 2xx = broken verification. With a test session, also try the session JWT re-signed with a public wordlist of weak secrets (offline, no requests) | A | CRIT | ✅ |
 | PT-32 | Login brute-force throttling (N wrong passwords for a test account, capped at 20) | M | HIGH | ✅ (confirms SEC-15) |
-| PT-33 | Logout and password change invalidate the old session | M | HIGH | 🆕 |
-| PT-34 | OAuth: `redirect_uri` accepts other hosts, `state`/PKCE missing on the authorize URL | A | HIGH | 🆕 |
+| PT-33 | Logout and password change invalidate the old session | M | HIGH | ✅ |
+| PT-34 | OAuth: `redirect_uri` accepts other hosts, `state`/PKCE missing on the authorize URL | A | HIGH | ✅ |
 
 ### 6. Access control
 
@@ -102,7 +102,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | PT-29 | **Vertical privilege**: a normal test session reaches admin routes (confirms SEC-17); `X-HTTP-Method-Override` and HEAD/OPTIONS tricks on protected routes | A/M | CRIT | ✅ |
 | PT-35 | **Mass assignment**: PATCH the test user's own record with `role`, `is_admin`, `plan`, `credits` and read it back | M | CRIT | ✅ |
 | CAN-15 | GraphQL introspection open | R | HIGH | ✅ |
-| PT-36 | GraphQL batching / alias abuse and per-object authorization (queries built from the introspected schema, read-only) | A | HIGH | 🆕 |
+| PT-36 | GraphQL batching / alias abuse and per-object authorization (queries built from the introspected schema, read-only) | A | HIGH | ✅ |
 
 ### 7. Injection and server-side request handling
 
@@ -114,8 +114,8 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | PT-26 | **SSRF**: routes that fetch a user-supplied URL get a loopback canary listener URL (local) or `http://169.254.169.254/latest/meta-data/` / `metadata.google.internal` (proven staging); metadata signature or canary hit = SSRF. Also redirect-chain and DNS-rebinding style bypass of allowlists | A | CRIT | ✅ |
 | PT-27 | **Path traversal**: file/path parameters get `../` variants; `root:x:0:0` or `[boot loader]` signature = traversal | A | CRIT | ✅ |
 | PT-28 | **Command and template injection**: inert arithmetic canaries (`$((7*191))`, `{{7*191}}`, `${7*191}`) on params the repo passes to a shell or template; `1337` in the output = injection. No sleep/time payloads | A | CRIT | ✅ |
-| PT-37 | NoSQL operator injection on login/search (`{"$ne": null}`) | M | CRIT | 🆕 |
-| PT-38 | Prototype pollution via JSON bodies (`__proto__` marker read back) | M | HIGH | 🆕 |
+| PT-37 | NoSQL operator injection on login/search (`{"$ne": null}`) | M | CRIT | ✅ |
+| PT-38 | Prototype pollution via JSON bodies (`__proto__` marker read back) | M | HIGH | ✅ |
 | PT-13 | Active SVG/HTML upload served inline | M | HIGH | ✅ (oversize ⏳) |
 
 ### 8. AI features and agents
@@ -142,7 +142,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 |---|---|---|---|---|
 | PT-21 | Database outage degrades gracefully (local compose only) | M | MEDIUM | ⏳ 24 |
 | PT-22 | Capped load ramp (localhost only) | M | MEDIUM | ⏳ 24 |
-| PT-39 | Oversized bodies rejected before they're read (2 MB, localhost/staging) | M | MEDIUM | 🆕 (confirms FIN-04) |
+| PT-39 | Oversized bodies rejected before they're read (2 MB, localhost/staging) | M | MEDIUM | ✅ (confirms FIN-04) |
 
 ### Static counterparts (not live)
 
@@ -156,4 +156,8 @@ Ranked by how often the weakness causes real breaches in AI-built apps, then by 
 2. **Batch 2 (attack-read) — ✅ built (Sprint 23e):** PT-24 middleware bypass, PT-25 forged JWT, PT-26 SSRF, PT-27 path traversal, PT-28 command/template injection.
 3. **Batch 3 (attack-mutate) — ✅ built (Sprint 23f):** PT-29 vertical privilege, PT-35 mass assignment, PT-30 unauthenticated model spend, PT-31 model output XSS, PT-32 login throttling.
 4. **Batch 4 (domain recon) — ✅ built (Sprint 23g):** CAN-20 subdomain takeover, CAN-21 forgotten environments (both need certificate-transparency lookups; ownership via the registrable-domain TXT covers the subdomains).
-5. Then the Sprint 23/24 leftovers: PT-11 DKIM, PT-14b, PT-13 oversize, PT-23, and the Sprint 24 browser/fault-proxy harnesses.
+5. **Batch 5 (canary passive) — ✅ built (Sprint 23h):** CAN-22 legacy TLS 1.0/1.1, CAN-23 authenticated responses cacheable by shared caches.
+6. **Batch 6 (injection) — ✅ built (Sprint 23i):** PT-37 NoSQL operator injection, PT-38 prototype pollution, PT-39 oversized body (all behind `--allow-mutations`).
+7. **Batch 7 (auth) — ✅ built (Sprint 23j):** PT-33 session invalidation on logout, PT-34 OAuth redirect_uri / missing state/PKCE.
+8. **Batch 8 (GraphQL + email) — ✅ built (Sprint 23k):** PT-36 GraphQL alias/batch amplification, PT-11 DKIM for the sending provider.
+9. Remaining leftovers (deferred, each needs extra infrastructure): PT-14b (a mail-catcher), PT-23 (opt-in key-validity callbacks to the vendor), and the Sprint 24 browser/fault-proxy harnesses.
