@@ -24,6 +24,8 @@ import { ci05UnsafeWorkflow } from "./ci/ci-05-unsafe-workflow";
 import { client01TauriScopes } from "./client/client-01-tauri-scopes";
 import { client02AsyncstorageTokens } from "./client/client-02-asyncstorage-tokens";
 import { client03PostMessageOrigin } from "./client/client-03-postmessage-origin";
+import { client04DomXss } from "./client/client-04-dom-xss";
+import { client05WebStorageToken } from "./client/client-05-web-storage-token";
 import { aia01AiInventory } from "./compliance/aia-01-ai-inventory"; // profiles: ["eu-ai-act"]
 import { hipaa01NonBaaVendor } from "./compliance/hipaa-01-non-baa-vendor"; // profiles: ["hipaa"]
 import { hipaa02PhiAuditLog } from "./compliance/hipaa-02-phi-audit-log"; // profiles: ["hipaa"]
@@ -184,6 +186,8 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   client01TauriScopes,
   client02AsyncstorageTokens,
   client03PostMessageOrigin,
+  client04DomXss,
+  client05WebStorageToken,
   sov01TelemetryBeacons,
   // Python backends (4)
   py01UnsafeDeserialization,

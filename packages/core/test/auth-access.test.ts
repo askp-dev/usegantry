@@ -6,6 +6,8 @@ import { buildRepoContext } from "../src/context/builder";
 import { CodeIndex } from "../src/context/code-index";
 import type { RuleDefinition } from "../src/context/types";
 import { client03PostMessageOrigin } from "../src/rules/client/client-03-postmessage-origin";
+import { client04DomXss } from "../src/rules/client/client-04-dom-xss";
+import { client05WebStorageToken } from "../src/rules/client/client-05-web-storage-token";
 import { fin04UnboundedFileUpload } from "../src/rules/finops-ops/fin-04-unbounded-file-upload";
 import { ops05AuditTrail } from "../src/rules/finops-ops/ops-05-audit-trail";
 import { pay04ClientAmount } from "../src/rules/finops-ops/pay-04-client-amount";
@@ -446,5 +448,23 @@ describe("extensions", () => {
     expect(
       await run(sec30HostHeaderUrl, { "lib/l.ts": 'export function log(req: Request) {\n  const h = req.headers.get("host");\n  console.log(h);\n}\n' }),
     ).toEqual([]);
+  });
+  test("CLIENT-04 flags URL data into innerHTML, not into textContent or when sanitised", async () => {
+    const f = (body: string) => ({
+      "components/V.tsx": `"use client";\nexport function V() {\n  const el = document.getElementById("o");\n  if (el) ${body}\n  return null;\n}\n`,
+    });
+    expect((await run(client04DomXss, f("el.innerHTML = location.hash.slice(1);"))).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(client04DomXss, f("el.textContent = location.hash.slice(1);"))).toEqual([]);
+    expect(await run(client04DomXss, f("el.innerHTML = DOMPurify.sanitize(location.hash.slice(1));"))).toEqual([]);
+  });
+  test("CLIENT-05 flags a token in localStorage, not a non-secret preference", async () => {
+    expect(
+      (await run(client05WebStorageToken, { "lib/s.ts": '"use client";\nexport const save = (t: string) => localStorage.setItem("access_token", t);\n' })).map(
+        (x) => x.severity,
+      ),
+    ).toEqual(["HIGH"]);
+    expect(await run(client05WebStorageToken, { "lib/s.ts": '"use client";\nexport const save = (v: string) => localStorage.setItem("theme", v);\n' })).toEqual(
+      [],
+    );
   });
 });

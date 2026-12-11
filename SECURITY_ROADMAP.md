@@ -52,7 +52,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 - **Session fixation** (ID rotation on login/privilege elevation) and **global session invalidation** on password reset / email change / role downgrade / suspension (esp. long-lived JWTs & refresh tokens).
 - **Step-up re-authentication** on sensitive mutations (change email/payout bank details, generate API keys, bulk export, delete org).
 - **OAuth/OIDC/SAML edge cases**: pre-account-takeover (auto-merging unverified email/password accounts with OAuth logins), refresh-token rotation/reuse detection, **SAML XML signature wrapping (XSW)** / assertion replay. (PT-34 already covers redirect_uri/state/PKCE.)
-- **Browser token storage & API-key hygiene**: web SPAs storing bearer tokens in localStorage/sessionStorage, tokens leaked in URL query/Referer, user-generated API keys stored in plaintext without hashing/expiry. (CLIENT-02 only covers RN AsyncStorage today.)
+- **Browser token storage & API-key hygiene**: ✅ **web-storage tokens shipped as CLIENT-05** (bearer/JWT/API key in localStorage/sessionStorage). Still to add: tokens leaked in URL query/Referer, user-generated API keys stored in plaintext without hashing/expiry.
 
 **Crypto, integrity & fail-open (A04/A08/A10:2025):**
 - **Weak crypto / PRNG**: ✅ **shipped** — SEC-27 (non-crypto PRNG for a token/OTP/secret/reset code, context-gated so jitter stays silent) and SEC-28 (ECB mode / static IV). Still to add: hardcoded symmetric keys.
@@ -60,7 +60,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 - **SRI & artifact provenance**: verify SRI hashes on external scripts/styles; build-artifact signing/attestation. (CAN-19 flags compromised/unpinned scripts but not missing SRI.)
 
 **Web / API / business-logic (A01/A05/A06:2025):**
-- **Stored XSS, DOM XSS, postMessage**: ✅ **postMessage shipped as CLIENT-03** (message handler reading `event.data` with no `event.origin` check). Still to add: SPA DOM sinks (`innerHTML`/`document.write`/`eval` from `location`/`URLSearchParams`), stored XSS.
+- **Stored XSS, DOM XSS, postMessage**: ✅ **postMessage shipped as CLIENT-03** (message handler reading `event.data` with no `event.origin` check). ✅ DOM XSS also shipped as CLIENT-04 (URL data into innerHTML/document.write/eval). Browser token storage shipped as CLIENT-05 (token in localStorage/sessionStorage). Still to add: stored XSS.
 - **Host-header poisoning, request smuggling, web cache deception**: ✅ **reset-URL hijacking shipped as SEC-30** (a security link built from the Host / X-Forwarded-Host header). Still to add: unkeyed-header cache poisoning, HTTP/1.1–H2 smuggling.
 - **CSWSH**: Origin validation on cookie-authenticated WebSocket handshakes (pairs with the per-message WS authz rule).
 - **Races & multi-step bypass**: single-use coupon/referral/seat-limit TOCTOU, workflow step-skipping. (PAY-02 is balance-only.)
