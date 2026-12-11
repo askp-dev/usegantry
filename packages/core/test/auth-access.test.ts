@@ -311,5 +311,15 @@ describe("extensions", () => {
     expect(await run(sec23BoplaOverfetch, files('  const me = await prisma.user.findUnique({ where: { id: "x" } });\n  return Response.json(me);'))).toEqual(
       [],
     );
+    // Supabase select("*") of a sensitive table returned raw → over-fetch.
+    expect(
+      (await run(sec23BoplaOverfetch, files('  const { data } = await supabase.from("users").select("*");\n  return Response.json(data);'))).map(
+        (f) => f.severity,
+      ),
+    ).toEqual(["HIGH"]);
+    // Supabase with an explicit column list → silent.
+    expect(
+      await run(sec23BoplaOverfetch, files('  const { data } = await supabase.from("users").select("id, email");\n  return Response.json(data);')),
+    ).toEqual([]);
   });
 });
