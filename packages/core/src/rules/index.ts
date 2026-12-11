@@ -139,6 +139,8 @@ import { sec23BoplaOverfetch } from "./security/sec-23-bopla-overfetch";
 import { sec24JwtClaims } from "./security/sec-24-jwt-claims";
 import { sec25PasswordHash } from "./security/sec-25-password-hash";
 import { sec26TimingCompare } from "./security/sec-26-timing-compare";
+import { sec27WeakRandom } from "./security/sec-27-weak-random";
+import { sec28WeakCipher } from "./security/sec-28-weak-cipher";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -268,6 +270,8 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   sec24JwtClaims,
   sec25PasswordHash,
   sec26TimingCompare,
+  sec27WeakRandom,
+  sec28WeakCipher,
   ops05AuditTrail,
   fin04UnboundedFileUpload,
   // AI guardrails & token spend (11)

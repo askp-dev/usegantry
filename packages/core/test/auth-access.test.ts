@@ -26,6 +26,8 @@ import { sec23BoplaOverfetch } from "../src/rules/security/sec-23-bopla-overfetc
 import { sec24JwtClaims } from "../src/rules/security/sec-24-jwt-claims";
 import { sec25PasswordHash } from "../src/rules/security/sec-25-password-hash";
 import { sec26TimingCompare } from "../src/rules/security/sec-26-timing-compare";
+import { sec27WeakRandom } from "../src/rules/security/sec-27-weak-random";
+import { sec28WeakCipher } from "../src/rules/security/sec-28-weak-cipher";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -368,6 +370,40 @@ describe("extensions", () => {
           '  const { plan } = Body.parse(await req.json());\n  const PRICES = { pro: "price_pro" };\n  return Response.json(await stripe.checkout.sessions.create({ line_items: [{ price: PRICES[plan], quantity: 1 }] }));',
         ),
       ),
+    ).toEqual([]);
+  });
+  test("SEC-27 flags a weak PRNG for a token, not for jitter", async () => {
+    expect((await run(sec27WeakRandom, { "lib/t.ts": "export const token = () => Math.random().toString(36).slice(2);\n" })).map((x) => x.severity)).toEqual([
+      "HIGH",
+    ]);
+    expect(await run(sec27WeakRandom, { "lib/t.ts": "export const jitter = () => Math.random() * 100;\n" })).toEqual([]);
+    expect(
+      await run(sec27WeakRandom, {
+        "lib/t.ts": 'import { randomBytes } from "node:crypto";\nexport const token = () => randomBytes(32).toString("base64url");\n',
+      }),
+    ).toEqual([]);
+  });
+  test("SEC-28 flags ECB mode and a static IV, not GCM with a random IV", async () => {
+    expect(
+      (
+        await run(sec28WeakCipher, {
+          "lib/c.ts": 'import { createCipheriv } from "node:crypto";\nexport const enc = (k: Buffer) => createCipheriv("aes-256-ecb", k, null);\n',
+        })
+      ).map((x) => x.severity),
+    ).toEqual(["HIGH"]);
+    expect(
+      (
+        await run(sec28WeakCipher, {
+          "lib/c.ts":
+            'import { createCipheriv } from "node:crypto";\nexport const enc = (k: Buffer) => createCipheriv("aes-256-cbc", k, "1234567890123456");\n',
+        })
+      ).map((x) => x.severity),
+    ).toEqual(["HIGH"]);
+    expect(
+      await run(sec28WeakCipher, {
+        "lib/c.ts":
+          'import { createCipheriv, randomBytes } from "node:crypto";\nexport const enc = (k: Buffer) => createCipheriv("aes-256-gcm", k, randomBytes(12));\n',
+      }),
     ).toEqual([]);
   });
 });

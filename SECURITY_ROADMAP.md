@@ -55,7 +55,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 - **Browser token storage & API-key hygiene**: web SPAs storing bearer tokens in localStorage/sessionStorage, tokens leaked in URL query/Referer, user-generated API keys stored in plaintext without hashing/expiry. (CLIENT-02 only covers RN AsyncStorage today.)
 
 **Crypto, integrity & fail-open (A04/A08/A10:2025):**
-- **Weak crypto / PRNG**: `Math.random()`/`random.random()` for tokens/OTPs, static IVs/nonces, ECB mode, hardcoded symmetric keys.
+- **Weak crypto / PRNG**: ✅ **shipped** — SEC-27 (non-crypto PRNG for a token/OTP/secret/reset code, context-gated so jitter stays silent) and SEC-28 (ECB mode / static IV). Still to add: hardcoded symmetric keys.
 - **Fail-open security controls**: auth middleware, rate limiters, RBAC/policy checks that **default to allow** inside a `catch` or when Redis/IdP/DB times out. (OPS-03/SYS-02 don't catch default-allow.)
 - **SRI & artifact provenance**: verify SRI hashes on external scripts/styles; build-artifact signing/attestation. (CAN-19 flags compromised/unpinned scripts but not missing SRI.)
 
