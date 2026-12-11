@@ -41,9 +41,9 @@ These unblock whole classes of checks, so they come before the authz rules that 
 **Batch 2+ (identity & payments):**
 - **Same-tenant RBAC/ABAC** — horizontal/vertical authz within a tenant (needs the Phase-1 harness for the live half).
 - **MFA & account recovery** — MFA enforcement on privileged accounts, downgrade/weaker-alternate sign-in paths, session-only factor swaps, recovery-code reuse. Where an external IdP enforces MFA, use its policy as evidence.
-- **JWT claim & purpose validation** (extend PT-25 + static): `iss`, `aud`, `azp`, `typ` (ID-token-as-access-token confusion), and `jku`/`x5u`/`kid` header abuse. The concrete failure is an API accepting a correctly-signed token minted for a different service.
-- **Password storage** (new, static): plaintext, reversible encryption, fast general-purpose hashes (MD5/SHA-1/SHA-256 bare), weak work factors — for apps that own password storage.
-- **Constant-time comparison** (new, static): `===`/`==` instead of `timingSafeEqual`/`compare_digest` when verifying webhook HMACs, API keys or reset tokens.
+- **JWT claim & purpose validation** — ✅ **shipped as SEC-24** (HIGH, static): `jwt.verify`/`jwtVerify` with no `audience`/`issuer`. Still to add: `azp`/`typ` ID-token-as-access-token and `jku`/`x5u`/`kid` header abuse (extend PT-25 live).
+- **Password storage** — ✅ **shipped as SEC-25** (HIGH, static): fast general-purpose hash (MD5/SHA-1/SHA-2) of a password input. Still to add: plaintext storage (ORM write of a `password` column from raw input) and weak work factors.
+- **Constant-time comparison** — ✅ **shipped as SEC-26** (HIGH, static): `===`/`!==` on a secret/token/signature/HMAC/API-key, vs. `timingSafeEqual`/`compare_digest`.
 - **Payment & fulfillment integrity** (new, PAY/SEC): price/discount derived from client input, negative quantities, and fulfillment that grants credits/access without reconciling the provider-confirmed **status, amount, currency and order ID** against the server's order record. A genuine webhook can still credit the wrong order.
 
 ### Phase 3 — cloud, CI/CD, fail-open and agentic coverage

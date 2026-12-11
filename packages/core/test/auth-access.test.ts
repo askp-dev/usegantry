@@ -22,6 +22,9 @@ import { sec20ResetTokens } from "../src/rules/security/sec-20-reset-tokens";
 import { sec21EmailVerification } from "../src/rules/security/sec-21-email-verification";
 import { sec22TlsDisabled } from "../src/rules/security/sec-22-tls-disabled";
 import { sec23BoplaOverfetch } from "../src/rules/security/sec-23-bopla-overfetch";
+import { sec24JwtClaims } from "../src/rules/security/sec-24-jwt-claims";
+import { sec25PasswordHash } from "../src/rules/security/sec-25-password-hash";
+import { sec26TimingCompare } from "../src/rules/security/sec-26-timing-compare";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -320,6 +323,27 @@ describe("extensions", () => {
     // Supabase with an explicit column list → silent.
     expect(
       await run(sec23BoplaOverfetch, files('  const { data } = await supabase.from("users").select("id, email");\n  return Response.json(data);')),
+    ).toEqual([]);
+  });
+  test("SEC-24 flags a JWT verify with no audience/issuer, not one that pins them", async () => {
+    const f = (body: string) => ({ "lib/a.ts": `import jwt from "jsonwebtoken";\nexport const g = (t: string, k: string) => ${body};\n` });
+    expect((await run(sec24JwtClaims, f("jwt.verify(t, k)"))).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(sec24JwtClaims, f('jwt.verify(t, k, { audience: "api", issuer: "auth" })'))).toEqual([]);
+  });
+  test("SEC-25 flags a fast hash of a password, not of a token", async () => {
+    const f = (body: string) => ({ "lib/h.ts": `import { createHash } from "node:crypto";\nexport const g = (password: string, token: string) => ${body};\n` });
+    expect((await run(sec25PasswordHash, f('createHash("sha256").update(password).digest("hex")'))).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(sec25PasswordHash, f('createHash("sha256").update(token).digest("hex")'))).toEqual([]);
+  });
+  test("SEC-26 flags a non-constant-time secret compare, not a presence/length check", async () => {
+    const f = (body: string) => ({ "lib/c.ts": `export const g = (sig: string, expected: string) => ${body};\n` });
+    expect((await run(sec26TimingCompare, f("sig === expected"))).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(sec26TimingCompare, f("!sig || sig.length === 0"))).toEqual([]);
+    expect(
+      await run(sec26TimingCompare, {
+        "lib/c.ts":
+          'import { timingSafeEqual } from "node:crypto";\nexport const g = (sig: Buffer, expected: Buffer) => sig.length === expected.length && timingSafeEqual(sig, expected);\n',
+      }),
     ).toEqual([]);
   });
 });

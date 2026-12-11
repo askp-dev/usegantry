@@ -430,6 +430,9 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     [".env.local", "DATABASE_URL=postgresql://postgres:****@db.abcdefghijklmnop.supabase.co:5432/postgres (no sslmode)"],
   ],
   "SEC-23": [["app/api/admin/users/route.ts", "findMany"]],
+  "SEC-24": [["lib/jwt.ts", "jwt.verify"]],
+  "SEC-25": [["lib/passwords.ts", "createHash"]],
+  "SEC-26": [["lib/verify.ts", "==="]],
   "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
   "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
   "AI-01": [
@@ -510,10 +513,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 128 unique rules covering every expectation", () => {
+test("registry has 131 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(128);
-  expect(new Set(ids).size).toBe(128);
+  expect(ids.length).toBe(131);
+  expect(new Set(ids).size).toBe(131);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 
