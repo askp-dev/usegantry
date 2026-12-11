@@ -189,6 +189,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["src/billing.rs", "UPDATE accounts SET plan = 'pro'"],
   ],
   "PAY-02": [["app/api/credits/route.ts", "user.credits - 1"]],
+  "PAY-04": [["app/api/checkout/route.ts", "unit_amount"]],
   "PAY-03": [["app/api/webhook/route.ts", "customer.subscription.deleted"]],
   "OPS-01": [["app/actions.ts", "no GET /api/health"]],
   "OPS-02": [[".env.local", ":5432"]],
@@ -513,10 +514,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 131 unique rules covering every expectation", () => {
+test("registry has 132 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(131);
-  expect(new Set(ids).size).toBe(131);
+  expect(ids.length).toBe(132);
+  expect(new Set(ids).size).toBe(132);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

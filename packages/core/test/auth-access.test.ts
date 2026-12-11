@@ -7,6 +7,7 @@ import { CodeIndex } from "../src/context/code-index";
 import type { RuleDefinition } from "../src/context/types";
 import { fin04UnboundedFileUpload } from "../src/rules/finops-ops/fin-04-unbounded-file-upload";
 import { ops05AuditTrail } from "../src/rules/finops-ops/ops-05-audit-trail";
+import { pay04ClientAmount } from "../src/rules/finops-ops/pay-04-client-amount";
 import { priv07SecurityHeaders } from "../src/rules/privacy/priv-07-security-headers";
 import { classifyPath } from "../src/rules/route-class";
 import { sec03OrmIdor } from "../src/rules/security/sec-03-orm-idor";
@@ -344,6 +345,29 @@ describe("extensions", () => {
         "lib/c.ts":
           'import { timingSafeEqual } from "node:crypto";\nexport const g = (sig: Buffer, expected: Buffer) => sig.length === expected.length && timingSafeEqual(sig, expected);\n',
       }),
+    ).toEqual([]);
+  });
+  test("PAY-04 flags a client-set charge amount, not a server-side price lookup", async () => {
+    const route = (handler: string) => ({
+      "app/api/co/route.ts": `import { stripe } from "@/lib/stripe";\nexport async function POST(req: Request) {\n${handler}\n}\n`,
+    });
+    expect(
+      (
+        await run(
+          pay04ClientAmount,
+          route(
+            '  const body = await req.json();\n  return Response.json(await stripe.checkout.sessions.create({ line_items: [{ price_data: { currency: "usd", unit_amount: body.amount }, quantity: 1 }] }));',
+          ),
+        )
+      ).map((x) => x.severity),
+    ).toEqual(["HIGH"]);
+    expect(
+      await run(
+        pay04ClientAmount,
+        route(
+          '  const { plan } = Body.parse(await req.json());\n  const PRICES = { pro: "price_pro" };\n  return Response.json(await stripe.checkout.sessions.create({ line_items: [{ price: PRICES[plan], quantity: 1 }] }));',
+        ),
+      ),
     ).toEqual([]);
   });
 });

@@ -78,6 +78,7 @@ import { ops18ErrorStates } from "./finops-ops/ops-18-error-states";
 import { pay01WebhookIdempotency } from "./finops-ops/pay-01-webhook-idempotency";
 import { pay02CreditRace } from "./finops-ops/pay-02-credit-race";
 import { pay03ChurnLifecycle } from "./finops-ops/pay-03-churn-lifecycle";
+import { pay04ClientAmount } from "./finops-ops/pay-04-client-amount";
 import { seo01LaunchMeta } from "./finops-ops/seo-01-launch-meta";
 import { seo02StructuredData } from "./finops-ops/seo-02-structured-data";
 import { seo03ProdNoindex } from "./finops-ops/seo-03-prod-noindex";
@@ -219,6 +220,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   pay01WebhookIdempotency,
   pay02CreditRace,
   pay03ChurnLifecycle,
+  pay04ClientAmount,
   ops01HealthEndpoint,
   ops02DbPooler,
   ops03SwallowedErrors,
