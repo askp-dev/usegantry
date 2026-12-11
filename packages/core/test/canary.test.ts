@@ -45,6 +45,7 @@ const GOOD = {
   "strict-transport-security": "max-age=63072000; includeSubDomains",
   "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
+  "cache-control": "private, no-store",
 };
 
 /** Answer by URL from a table; anything unlisted is a connection error (port closed). */
@@ -83,9 +84,10 @@ describe("runCanary on a production-style https site", () => {
       expect(s.init?.method ?? "GET").toBe("GET");
       expect(s.init?.body).toBeUndefined();
     }
-    expect(r.skipped).toEqual([]);
-    // This site sets no login cookie and has no www twin in DNS.
-    expect(r.notApplicable.sort()).toEqual(["CAN-07", "CAN-08"]);
+    // CAN-22 (legacy TLS) needs a real handshake; with TLS mocked and no legacy seam it's not checked.
+    expect(r.skipped).toEqual(["CAN-22"]);
+    // This site sets no login cookie (CAN-07, CAN-23) and has no www twin in DNS (CAN-08).
+    expect(r.notApplicable.sort()).toEqual(["CAN-07", "CAN-08", "CAN-23"]);
     expect(renderCanaryText(r)).toContain("CAN-08 not applicable");
     expect(renderCanaryText(r)).not.toContain("✓ CAN-07");
   });
@@ -211,7 +213,7 @@ describe("runCanary on a production-style https site", () => {
     const closed = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
     expect(closed.findings).toEqual([]);
     expect(closed.notices.join(" ")).toContain("did not answer");
-    expect(closed.skipped).toEqual([]);
+    expect(closed.skipped).toEqual(["CAN-22"]);
   });
 
   test("an error page is still checked, with a notice saying so", async () => {
@@ -245,7 +247,7 @@ describe("runCanary on a production-style https site", () => {
     const expired = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(-3) });
     expect(expired.error).toBeUndefined();
     expect(ids(expired)).toEqual(["CAN-01:CRITICAL"]);
-    expect(expired.skipped).toEqual(["CAN-02", "CAN-03", "CAN-04", "CAN-05", "CAN-06", "CAN-07", "CAN-08", "CAN-09", "CAN-10"]);
+    expect(expired.skipped).toEqual(["CAN-02", "CAN-03", "CAN-04", "CAN-05", "CAN-06", "CAN-07", "CAN-08", "CAN-09", "CAN-10", "CAN-22", "CAN-23"]);
     expect(expired.notices.join(" ")).toContain("only the certificate was checked");
     expect(renderCanaryText(expired)).toContain("CAN-04 not checked");
 
@@ -297,13 +299,64 @@ describe("canary web checks beyond headers (CAN-06..CAN-10)", () => {
 
     // Cookies set on a redirect hop count too.
     mockFetch({
-      "https://app.example/": { status: 302, headers: { location: "https://app.example/home" }, cookies: ["sid=1; Path=/; HttpOnly; SameSite=Lax"] },
+      "https://app.example/": {
+        status: 302,
+        headers: { location: "https://app.example/home", "cache-control": "private, no-store" },
+        cookies: ["sid=1; Path=/; HttpOnly; SameSite=Lax"],
+      },
       "https://app.example/home": { headers: GOOD },
       "http://app.example/": REDIRECT,
     });
     const hop = await runCanary("https://app.example", { now: NOW, readTls: tlsOk() });
     expect(ids(hop)).toEqual(["CAN-07:HIGH"]);
     expect(hop.findings[0].title).toContain("Secure");
+  });
+
+  test("CAN-22: a successful legacy handshake is a finding; a client that can't offer legacy is a skip, never a pass", async () => {
+    mockFetch({ "https://app.example/": { headers: GOOD }, "http://app.example/": REDIRECT });
+    const run = (legacy: Awaited<ReturnType<NonNullable<Parameters<typeof runCanary>[1]>["readLegacyTls"] & {}>>) =>
+      runCanary("https://app.example", { now: NOW, readTls: tlsOk(), readLegacyTls: async () => legacy });
+
+    const accepted = await run({ accepted: true, version: "TLSv1.1" });
+    expect(ids(accepted)).toEqual(["CAN-22:MEDIUM"]);
+    expect(accepted.findings[0].evidence).toContain("TLSv1.1");
+
+    // Server refused legacy (we could offer it): CAN-22 passes — no finding, not skipped.
+    const refused = await run({ accepted: false, canOffer: true, reason: "tlsv1 alert protocol version" });
+    expect(refused.findings).toEqual([]);
+    expect(refused.skipped).not.toContain("CAN-22");
+
+    // This machine can't offer legacy TLS: we can't conclude anything, so skip (never pass).
+    const cant = await run({ accepted: false, canOffer: false, reason: "unsupported protocol" });
+    expect(cant.findings).toEqual([]);
+    expect(cant.skipped).toContain("CAN-22");
+  });
+
+  test("CAN-23: a signed-in response that shared caches can store is flagged; private/no-store is fine", async () => {
+    const run = () =>
+      runCanary("https://app.example", { now: NOW, readTls: tlsOk(), readLegacyTls: async () => ({ accepted: false, canOffer: true, reason: "refused" }) });
+    const cookie = "session=abc; Path=/; Secure; HttpOnly; SameSite=Lax";
+    // GOOD without its no-store default, so we control Cache-Control per case.
+    const base = {
+      "strict-transport-security": GOOD["strict-transport-security"],
+      "content-security-policy": GOOD["content-security-policy"],
+      "x-content-type-options": "nosniff",
+    } as Record<string, string>;
+    const mock = (cacheControl?: string) =>
+      mockFetch({
+        "https://app.example/": { headers: cacheControl ? { ...base, "cache-control": cacheControl } : base, cookies: [cookie] },
+        "http://app.example/": REDIRECT,
+      });
+
+    mock("public, max-age=600");
+    expect(ids(await run()).filter((i) => i.startsWith("CAN-23"))).toEqual(["CAN-23:MEDIUM"]);
+
+    // Missing Cache-Control on a page that sets a session cookie is also cacheable by a shared cache.
+    mock();
+    expect(ids(await run()).filter((i) => i.startsWith("CAN-23"))).toEqual(["CAN-23:MEDIUM"]);
+
+    mock("private, no-store");
+    expect(ids(await run()).filter((i) => i.startsWith("CAN-23"))).toEqual([]);
   });
 
   test("cookie and CSP readers", () => {
@@ -388,7 +441,7 @@ describe("canary web checks beyond headers (CAN-06..CAN-10)", () => {
     // DNS that times out is a skip, never a pass. No records at all is a domain anyone can spoof.
     const down = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: fakeDns({ fail: true }) });
     expect(down.findings).toEqual([]);
-    expect(down.skipped).toEqual(["CAN-10"]);
+    expect(down.skipped).toEqual(["CAN-22", "CAN-10"]);
     expect(renderCanaryText(down)).toContain("CAN-10 not checked");
     const bare = await runCanary("https://app.example", { now: NOW, readTls: tlsOk(), dns: fakeDns({ txt: {} }) });
     expect(ids(bare)).toEqual(["CAN-10:MEDIUM"]);
@@ -408,7 +461,7 @@ describe("runCanary against a live local server", () => {
     const r = await runCanary(`http://127.0.0.1:${server.port}/`);
     expect(ids(r)).toEqual(["CAN-04:MEDIUM", "CAN-05:MEDIUM"]);
     expect(r.notices.join(" ")).toContain("TLS, HTTPS and HSTS checks skipped");
-    expect(r.skipped.sort()).toEqual(["CAN-01", "CAN-02", "CAN-03", "CAN-08", "CAN-10"]);
+    expect(r.skipped.sort()).toEqual(["CAN-01", "CAN-02", "CAN-03", "CAN-08", "CAN-10", "CAN-22"]);
     expect(renderCanaryText(r)).toContain("CAN-03 not checked");
     expect(renderCanaryText(r)).not.toContain("✓ CAN-01");
     headers = { "content-security-policy": "default-src 'self'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };

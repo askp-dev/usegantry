@@ -174,8 +174,13 @@ describe("probe tier (CAN-11..15) against a local server", () => {
 
   test("a catch-all SPA that escapes input gives no probe findings", async () => {
     const r = await runCanary(`http://127.0.0.1:${clean.port}/`, { probe: true, probeDelayMs: 0 });
-    expect(r.findings.filter((f) => Number(f.ruleId.slice(4)) >= 11)).toEqual([]);
-    expect(r.skipped.filter((id) => Number(id.slice(4)) >= 11)).toEqual([]);
+    // Active probe tier only (CAN-11..19, 24); the passive/recon rules (20-23) are checked elsewhere.
+    const activeTier = (id: string) => {
+      const n = Number(id.slice(4));
+      return n >= 11 && n !== 20 && n !== 21 && n !== 22 && n !== 23;
+    };
+    expect(r.findings.filter((f) => activeTier(f.ruleId))).toEqual([]);
+    expect(r.skipped.filter(activeTier)).toEqual([]);
   });
 
   test("the request budget is enforced and reported", async () => {
