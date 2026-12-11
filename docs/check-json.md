@@ -124,6 +124,12 @@ with no auth — Gantry opens it but never lists or calls a tool (HIGH). `CAN-24
 without auth: OpenAPI JSON, Swagger UI, a GraphQL IDE, Prisma/Supabase Studio, Next.js dev-mode HMR, Spring Actuator or
 Go pprof, each gated on a content signature so a generic 200 SPA page never counts (HIGH, GraphQL IDE MEDIUM). `CAN-17`'s
 Next.js/React version is read from those bundles in this mode.
+When ownership was proven with the organisation-wide DNS TXT (`_gantry-verify.<domain>`, which covers every subdomain),
+probe mode also runs the domain-recon pair from certificate-transparency logs: `CAN-20` a subdomain whose CNAME points at
+an unclaimed SaaS host (Vercel, Netlify, GitHub Pages, Heroku, S3, Azure, Fastly, Shopify, Surge) — confirmed by the
+provider's "no such app" page or a CNAME target with no address, i.e. a subdomain-takeover risk (CRITICAL); and `CAN-21` a
+forgotten `staging.`/`dev.`/`preview.`/`qa.` environment that answers a plain GET with a real page and no auth (HIGH). A
+single-host proof (the well-known file) doesn't authorise probing sibling subdomains, so the pair is skipped there.
 Every probe request is a GET with no cookies or auth, an honest `gantry-canary/<version>` User-Agent, 150 ms apart, at
 most 120 in all. Before any request, a non-loopback site must prove ownership: `https://<host>/.well-known/gantry-verify.txt`
 containing the line `gantry-verify=<token>`, or a DNS TXT record with that value at `_gantry-verify.<host>` (or

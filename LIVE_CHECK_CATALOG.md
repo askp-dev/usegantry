@@ -43,8 +43,8 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | CAN-08 | www/apex twin has a valid certificate and redirects | P | HIGH | ✅ |
 | CAN-10 | SPF and DMARC stop email spoofing | P | HIGH | ✅ |
 | PT-11 | DKIM for the sending provider (selector from the repo) | A | HIGH | ⏳ 23 |
-| CAN-20 | **Dangling DNS / subdomain takeover**: subdomains from certificate transparency whose CNAME points at an unclaimed Vercel, Netlify, Heroku, GitHub Pages, S3, Azure or Fly target (fingerprint the provider's "no such app" page) | P | CRIT | 🆕 |
-| CAN-21 | **Forgotten environments**: `staging.`, `dev.`, `preview.`, `*-git-*.vercel.app` hosts from CT logs that answer without auth | P | HIGH | 🆕 |
+| CAN-20 | **Dangling DNS / subdomain takeover**: subdomains from certificate transparency whose CNAME points at an unclaimed Vercel, Netlify, Heroku, GitHub Pages, S3, Azure or Fly target (fingerprint the provider's "no such app" page) | P | CRIT | ✅ |
+| CAN-21 | **Forgotten environments**: `staging.`, `dev.`, `preview.`, `*-git-*.vercel.app` hosts from CT logs that answer without auth | P | HIGH | ✅ |
 | CAN-22 | Legacy TLS 1.0/1.1 accepted (needs an OpenSSL client that can offer them; skip, never pass, when it can't) | P | MEDIUM | 🆕 |
 
 ### 2. Browser-side headers and page integrity
@@ -155,5 +155,5 @@ Ranked by how often the weakness causes real breaches in AI-built apps, then by 
 1. **Batch 1 (canary, building now):** CAN-16 public BaaS key data exposure, CAN-17 exploited-version fingerprint, CAN-18 exposed MCP endpoints, CAN-24 exposed admin/docs/dev surfaces, CAN-19 compromised third-party scripts.
 2. **Batch 2 (attack-read) — ✅ built (Sprint 23e):** PT-24 middleware bypass, PT-25 forged JWT, PT-26 SSRF, PT-27 path traversal, PT-28 command/template injection.
 3. **Batch 3 (attack-mutate) — ✅ built (Sprint 23f):** PT-29 vertical privilege, PT-35 mass assignment, PT-30 unauthenticated model spend, PT-31 model output XSS, PT-32 login throttling.
-4. **Batch 4 (domain recon):** CAN-20 subdomain takeover, CAN-21 forgotten environments (both need certificate-transparency lookups; ownership via the registrable-domain TXT covers the subdomains).
+4. **Batch 4 (domain recon) — ✅ built (Sprint 23g):** CAN-20 subdomain takeover, CAN-21 forgotten environments (both need certificate-transparency lookups; ownership via the registrable-domain TXT covers the subdomains).
 5. Then the Sprint 23/24 leftovers: PT-11 DKIM, PT-14b, PT-13 oversize, PT-23, and the Sprint 24 browser/fault-proxy harnesses.
