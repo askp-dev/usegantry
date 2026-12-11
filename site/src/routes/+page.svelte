@@ -52,9 +52,9 @@ jobs:
 
 <svelte:head>
   <title>Gantry · Launch checks for AI-built apps</title>
-  <meta name="description" content="Gantry runs {META.ruleCount} checks for the mistakes AI coding tools make: open databases, leaked keys, missing auth, runaway bills and stale legal pages. Free, MIT, runs locally." />
+  <meta name="description" content="Gantry runs {META.ruleCount} static checks and {META.probes} live checks for the mistakes AI coding tools make: open databases, leaked keys, missing auth, runaway bills and stale legal pages. Free, MIT, runs locally." />
   <meta property="og:title" content="Gantry · Launch checks for AI-built apps" />
-  <meta property="og:description" content="{META.ruleCount} checks, plain-English fixes, prompts for your AI agent. Runs locally in about 0.3 s." />
+  <meta property="og:description" content="{META.ruleCount} static checks, {META.probes} live checks, plain-English fixes, prompts for your AI agent. Runs locally in about 0.4 s." />
 </svelte:head>
 
 <!-- Data flow -->
@@ -70,11 +70,12 @@ jobs:
     <p class="max-w-[54ch] text-[17px] text-ink-2">
       Gantry runs {META.ruleCount} checks for the mistakes AI coding tools make — open databases, leaked keys, routes without a login check, runaway AI bills,
       privacy policies that don't match the code — and tells you in plain English what to fix first, with a prompt your agent can act on.
+      Then {META.probes} live checks test the running site: TLS and headers daily, and opt-in probes against a dev server or a site you've proven you own.
     </p>
     <InstallSwitcher />
     <dl class="grid grid-cols-3 border-t border-ink pt-4">
-      <div><dt class="label text-[10px] text-ink-3">Checks</dt><dd class="font-mono text-[22px] tabular">{META.ruleCount}</dd></div>
-      <div><dt class="label text-[10px] text-ink-3">Cold scan, 500 files</dt><dd class="font-mono text-[22px] tabular">0.3 s</dd></div>
+      <div><dt class="label text-[10px] text-ink-3">Checks, static + live</dt><dd class="font-mono text-[22px] tabular">{META.ruleCount} + {META.probes}</dd></div>
+      <div><dt class="label text-[10px] text-ink-3">Cold scan, 500 files</dt><dd class="font-mono text-[22px] tabular">0.4 s</dd></div>
       <div><dt class="label text-[10px] text-ink-3">Code uploaded</dt><dd class="font-mono text-[22px] tabular">0 B</dd></div>
     </dl>
     <p class="-mt-2 text-[12px] text-ink-3">0 B code uploaded · package names only for advisory lookups (<span class="font-mono">--offline</span> to disable)</p>

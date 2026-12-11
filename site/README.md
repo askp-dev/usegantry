@@ -36,6 +36,8 @@ Static files only. Either:
 
 Keep `api.usegantry.app` (the signer Worker) on its own route either way.
 
+`bun run build` ends with `scripts/gen-headers.ts`, which writes `build/_headers` (HSTS, a hash-based CSP for the prerendered inline scripts, frame/nosniff/referrer headers) so the site passes `gantry canary`. Cloudflare and Pages read it; GitHub Pages ignores it. The http→https redirect (CAN-02) is a zone setting, not a file: turn on **SSL/TLS → Edge Certificates → Always Use HTTPS** for usegantry.app.
+
 ## Where this deviates from WEBSITE_SPEC.md, and why
 
 | Spec | This site | Reason |

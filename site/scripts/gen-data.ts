@@ -8,6 +8,10 @@ import { CENTRAL_PUBLIC_KEY } from "../../packages/core/src/compilers/cert-gener
 import { buildRepoContext } from "../../packages/core/src/context/builder";
 import type { AuditReport, Finding } from "../../packages/core/src/context/types";
 import { RULESET_VERSION, runAudit, VERSION } from "../../packages/core/src/engine";
+import { CANARY_RULES } from "../../packages/core/src/pentest/canary";
+import { PROBE_RULES } from "../../packages/core/src/pentest/live/probes";
+import { PROBES } from "../../packages/core/src/pentest/runner";
+import { WEB_PROBES } from "../../packages/core/src/pentest/web-probes";
 import { ALL_STATIC_RULES } from "../../packages/core/src/rules/index";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -77,6 +81,10 @@ const after = await sample("clean-saas");
 const pillarCounts: Record<string, number> = {};
 for (const r of ALL_STATIC_RULES) pillarCounts[r.pillar] = (pillarCounts[r.pillar] ?? 0) + 1;
 
+// Live checks: every distinct canary (CAN-xx) and attack (PT-xx) id the CLI can run.
+const liveIds = new Set([...Object.keys(CANARY_RULES), ...Object.keys(PROBE_RULES), ...PROBES.map((p) => p.id), ...WEB_PROBES.map((p) => p.id)]);
+const canaryCount = [...liveIds].filter((id) => id.startsWith("CAN-")).length;
+
 const write = (name: string, v: unknown) => writeFileSync(join(OUT, name), `${JSON.stringify(v, null, 2)}\n`);
 write("rules.json", rules);
 write("sample.json", { before, after });
@@ -88,7 +96,9 @@ write("meta.json", {
   pillarCounts,
   examples: examples.size,
   centralPublicKey: CENTRAL_PUBLIC_KEY,
-  probes: 6,
+  probes: liveIds.size,
+  canaryChecks: canaryCount,
+  attackProbes: liveIds.size - canaryCount,
 });
 copyFileSync(join(ROOT, "install.sh"), join(import.meta.dir, "../static/install.sh"));
 console.log(`site data: ${rules.length} rules (${examples.size} with real examples), before ${before.check.score}/100 (${before.findings} findings, ${before.wallMs} ms), after ${after.check.score}/100`);

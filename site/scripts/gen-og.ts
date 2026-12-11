@@ -48,7 +48,7 @@ thead th{font-family:Archivo;font-weight:700;font-stretch:125%;font-size:12px;le
 <div class="left">
 <div class="brand"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-linecap="square"><path d="M6 3v18M13 3v18M3 21h13M13 9h8v3M5 3h9" stroke="#17181b" stroke-width="2"/><path d="M6 7l7 3-7 3 7 3-7 3" stroke="#17181b" stroke-width="1.5"/><rect x="3" y="22" width="13" height="2" fill="#ff4f00"/></svg>GANTRY</div>
 <h1>Is your AI-built app ready to launch?</h1>
-<p class="sub">${meta.ruleCount} launch checks in 0.3 s. Plain-English fixes, each with a prompt your coding agent can run.</p>
+<p class="sub">${meta.ruleCount} static checks in 0.4 s, ${meta.probes} live ones. Plain-English fixes, each with a prompt your coding agent can run.</p>
 </div>
 <div class="right">
 <div class="label">Go / No-go board · sample repo</div>

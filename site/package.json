@@ -10,7 +10,7 @@
     "data": "bun run scripts/gen-data.ts",
     "og": "bun run data && bun run scripts/gen-og.ts",
     "dev": "bun run data && vite dev",
-    "build": "bun run data && vite build",
+    "build": "bun run data && vite build && bun run scripts/gen-headers.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
