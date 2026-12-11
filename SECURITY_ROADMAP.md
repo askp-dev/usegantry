@@ -64,7 +64,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 - **Host-header poisoning, request smuggling, web cache deception**: ✅ **reset-URL hijacking shipped as SEC-30** (a security link built from the Host / X-Forwarded-Host header). Still to add: unkeyed-header cache poisoning, HTTP/1.1–H2 smuggling.
 - **CSWSH**: Origin validation on cookie-authenticated WebSocket handshakes (pairs with the per-message WS authz rule).
 - **Races & multi-step bypass**: single-use coupon/referral/seat-limit TOCTOU, workflow step-skipping. (PAY-02 is balance-only.)
-- **Parsing / export / upload**: XXE, CSV/Excel formula injection on exports; decompression bombs (zip/gzip/image pixel floods — FIN-04 is raw size only); GraphQL depth/complexity DoS (PT-36 is alias/batch only); headless-browser / PDF-generator SSRF (Puppeteer/Playwright/wkhtmltopdf); presigned-URL abuse (size/MIME/TTL); user uploads served from the same origin without `Content-Disposition: attachment`.
+- **Parsing / export / upload**: ✅ **XXE shipped as SEC-32** and **CSV/Excel formula injection as SEC-31**. Still to add: decompression bombs (zip/gzip/image pixel floods — FIN-04 is raw size only); GraphQL depth/complexity DoS (PT-36 is alias/batch only); headless-browser / PDF-generator SSRF (Puppeteer/Playwright/wkhtmltopdf); presigned-URL abuse (size/MIME/TTL); user uploads served from the same origin without `Content-Disposition: attachment`.
 
 **Agentic AI & MCP (OWASP LLM & Agentic Top 10:2026):**
 - **MCP confused-deputy**: a tool using a shared privileged credential without enforcing the caller's permissions.

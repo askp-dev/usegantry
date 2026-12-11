@@ -34,6 +34,8 @@ import { sec27WeakRandom } from "../src/rules/security/sec-27-weak-random";
 import { sec28WeakCipher } from "../src/rules/security/sec-28-weak-cipher";
 import { sec29FailOpenAuthz } from "../src/rules/security/sec-29-fail-open-authz";
 import { sec30HostHeaderUrl } from "../src/rules/security/sec-30-host-header-url";
+import { sec31CsvInjection } from "../src/rules/security/sec-31-csv-injection";
+import { sec32Xxe } from "../src/rules/security/sec-32-xxe";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -478,5 +480,27 @@ describe("extensions", () => {
     const scoped =
       'resource "aws_iam_role_policy" "p" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = ["s3:GetObject"], Resource = ["arn:aws:s3:::b/*"] }]\n  })\n}\n';
     expect(await run(iac03OverPrivilegedIam, { "infra/iam.tf": scoped })).toEqual([]);
+  });
+  test("SEC-31 flags a CSV export with no formula guard, not one with escapeFormulae", async () => {
+    expect(
+      (await run(sec31CsvInjection, { "lib/x.ts": 'import Papa from "papaparse";\nexport const f = (rows: any[]) => Papa.unparse(rows);\n' })).map(
+        (x) => x.severity,
+      ),
+    ).toEqual(["HIGH"]);
+    expect(
+      await run(sec31CsvInjection, {
+        "lib/x.ts": 'import Papa from "papaparse";\nexport const f = (rows: any[]) => Papa.unparse(rows, { escapeFormulae: true });\n',
+      }),
+    ).toEqual([]);
+  });
+  test("SEC-32 flags an XML parser that expands entities, not the safe default", async () => {
+    expect(
+      (await run(sec32Xxe, { "lib/x.ts": 'import libxml from "libxmljs";\nexport const p = (xml: string) => libxml.parseXml(xml, { noent: true });\n' })).map(
+        (x) => x.severity,
+      ),
+    ).toEqual(["HIGH"]);
+    expect(await run(sec32Xxe, { "lib/x.ts": 'import libxml from "libxmljs";\nexport const p = (xml: string) => libxml.parseXml(xml);\n' })).toEqual([]);
+    // defusedxml (Python) → safe even if an unsafe-looking flag appears.
+    expect(await run(sec32Xxe, { "lib/x.py": "import defusedxml.ElementTree as ET\n\ndef p(xml):\n    return ET.fromstring(xml)\n" })).toEqual([]);
   });
 });

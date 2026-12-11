@@ -115,7 +115,7 @@ describe("certificate", () => {
     const res = generateCertificate(r, { outDir: root, ...SECRET });
     expect(res.payload.overallScore).toBe(100);
     // DEP-01/02 are skipped offline (no advisory cache), so they're not certified as passed.
-    expect(res.payload.passedRules.length).toBe(127);
+    expect(res.payload.passedRules.length).toBe(129);
     expect(res.payload.passedRules).not.toContain("DEP-01");
     const fragment = res.url.split("#")[1];
     expect(verifyCertificate(fragment, res.publicKey)?.overallScore).toBe(100);
@@ -138,7 +138,7 @@ describe("certificate", () => {
 
   test("payload lists failed rules", async () => {
     const r = await audit("fixtures/vulnerable-saas", { config: { offline: true } });
-    expect(buildPayload(r).failedRules.length).toBe(112);
+    expect(buildPayload(r).failedRules.length).toBe(114);
   });
 
   test("renderPdf escapes parentheses", () => {
@@ -169,7 +169,7 @@ describe("vendor pack & SARIF", () => {
     expect(mm).toContain("-.->");
     const sarif = toSarif(r) as any;
     expect(sarif.version).toBe("2.1.0");
-    expect(sarif.runs[0].tool.driver.rules.length).toBe(140);
+    expect(sarif.runs[0].tool.driver.rules.length).toBe(142);
     expect(sarif.runs[0].results.length).toBe(r.findings.length);
     expect(sarif.runs[0].results[0]).toMatchObject({ level: "error", locations: [{ physicalLocation: { region: { startLine: expect.any(Number) } } }] });
   });
