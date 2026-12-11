@@ -21,6 +21,7 @@ import { sec19SessionConfig } from "../src/rules/security/sec-19-session-config"
 import { sec20ResetTokens } from "../src/rules/security/sec-20-reset-tokens";
 import { sec21EmailVerification } from "../src/rules/security/sec-21-email-verification";
 import { sec22TlsDisabled } from "../src/rules/security/sec-22-tls-disabled";
+import { sec23BoplaOverfetch } from "../src/rules/security/sec-23-bopla-overfetch";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -286,5 +287,29 @@ describe("extensions", () => {
         "app/api/x/route.ts": echo("  if (!ALLOWED_ORIGINS.includes(origin)) return new Response(null, { status: 403 });\n"),
       }),
     ).toEqual([]);
+  });
+  test("SEC-23 flags a raw findMany of a sensitive table but not a select/DTO/self read", async () => {
+    const schema = 'model User {\n  id String @id\n  email String\n  role String\n  @@map("users")\n}\n';
+    const route = (handler: string) => `import { prisma } from "@/lib/db";\nexport async function GET() {\n${handler}\n}\n`;
+    const files = (handler: string) => ({ "prisma/schema.prisma": schema, "app/api/people/route.ts": route(handler) });
+    // Raw collection returned straight to the client → over-fetch (role leaks).
+    expect(
+      (await run(sec23BoplaOverfetch, files("  const users = await prisma.user.findMany();\n  return Response.json(users);"))).map((f) => f.severity),
+    ).toEqual(["HIGH"]);
+    // Explicit field allowlist → silent.
+    expect(
+      await run(
+        sec23BoplaOverfetch,
+        files("  const users = await prisma.user.findMany({ select: { id: true, email: true } });\n  return Response.json(users);"),
+      ),
+    ).toEqual([]);
+    // Mapped to a DTO before serializing → silent.
+    expect(
+      await run(sec23BoplaOverfetch, files("  const users = await prisma.user.findMany();\n  return Response.json(users.map((u) => ({ id: u.id })));")),
+    ).toEqual([]);
+    // Single-record self read (findUnique) → silent (not a list, usually self-scoped).
+    expect(await run(sec23BoplaOverfetch, files('  const me = await prisma.user.findUnique({ where: { id: "x" } });\n  return Response.json(me);'))).toEqual(
+      [],
+    );
   });
 });

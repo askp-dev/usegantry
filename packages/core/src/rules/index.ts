@@ -134,6 +134,7 @@ import { sec19SessionConfig } from "./security/sec-19-session-config";
 import { sec20ResetTokens } from "./security/sec-20-reset-tokens";
 import { sec21EmailVerification } from "./security/sec-21-email-verification";
 import { sec22TlsDisabled } from "./security/sec-22-tls-disabled";
+import { sec23BoplaOverfetch } from "./security/sec-23-bopla-overfetch";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -258,6 +259,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   sec20ResetTokens,
   sec21EmailVerification,
   sec22TlsDisabled,
+  sec23BoplaOverfetch,
   ops05AuditTrail,
   fin04UnboundedFileUpload,
   // AI guardrails & token spend (11)

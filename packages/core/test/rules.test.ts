@@ -429,6 +429,7 @@ const EXPECT: Record<string, Array<[string, string]>> = {
     ["lib/pg.ts", "TLS certificate verification disabled"],
     [".env.local", "DATABASE_URL=postgresql://postgres:****@db.abcdefghijklmnop.supabase.co:5432/postgres (no sslmode)"],
   ],
+  "SEC-23": [["app/api/admin/users/route.ts", "findMany"]],
   "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
   "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
   "AI-01": [
@@ -509,10 +510,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 127 unique rules covering every expectation", () => {
+test("registry has 128 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(127);
-  expect(new Set(ids).size).toBe(127);
+  expect(ids.length).toBe(128);
+  expect(new Set(ids).size).toBe(128);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 
