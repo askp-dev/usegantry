@@ -76,6 +76,8 @@ const REPO_SCOPE = [
   "SYS-01",
   "SYS-02",
   "SYS-03",
+  // Terraform IAM is scanned across the whole repo, so a partial scan skips it.
+  "IAC-03",
 ];
 
 describe("compact reporter", () => {
