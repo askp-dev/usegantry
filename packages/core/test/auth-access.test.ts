@@ -30,6 +30,7 @@ import { sec26TimingCompare } from "../src/rules/security/sec-26-timing-compare"
 import { sec27WeakRandom } from "../src/rules/security/sec-27-weak-random";
 import { sec28WeakCipher } from "../src/rules/security/sec-28-weak-cipher";
 import { sec29FailOpenAuthz } from "../src/rules/security/sec-29-fail-open-authz";
+import { sec30HostHeaderUrl } from "../src/rules/security/sec-30-host-header-url";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -426,5 +427,24 @@ describe("extensions", () => {
       `"use client";\nexport function W() {\n  const on = (e: MessageEvent) => {\n    ${guard}\n    if (e.data?.type === "x") location.href = e.data.url;\n  };\n  window.addEventListener("message", on);\n}\n`;
     expect((await run(client03PostMessageOrigin, { "components/W.tsx": handler("") })).map((x) => x.severity)).toEqual(["HIGH"]);
     expect(await run(client03PostMessageOrigin, { "components/W.tsx": handler('if (e.origin !== "https://trusted.example.com") return;') })).toEqual([]);
+  });
+  test("SEC-30 flags a reset link from the Host header, not from a constant base URL", async () => {
+    expect(
+      (
+        await run(sec30HostHeaderUrl, {
+          "lib/l.ts":
+            'export function resetUrl(req: Request, t: string) {\n  const h = req.headers.get("x-forwarded-host") ?? req.headers.get("host");\n  return `https://${h}/reset?token=${t}`;\n}\n',
+        })
+      ).map((x) => x.severity),
+    ).toEqual(["HIGH"]);
+    expect(
+      await run(sec30HostHeaderUrl, {
+        "lib/l.ts": 'const BASE = "https://app.example";\nexport function resetUrl(t: string) {\n  return `${BASE}/reset?token=${t}`;\n}\n',
+      }),
+    ).toEqual([]);
+    // A host-header read not used for a sensitive link is not flagged.
+    expect(
+      await run(sec30HostHeaderUrl, { "lib/l.ts": 'export function log(req: Request) {\n  const h = req.headers.get("host");\n  console.log(h);\n}\n' }),
+    ).toEqual([]);
   });
 });

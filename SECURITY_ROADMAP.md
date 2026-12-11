@@ -61,7 +61,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 
 **Web / API / business-logic (A01/A05/A06:2025):**
 - **Stored XSS, DOM XSS, postMessage**: ✅ **postMessage shipped as CLIENT-03** (message handler reading `event.data` with no `event.origin` check). Still to add: SPA DOM sinks (`innerHTML`/`document.write`/`eval` from `location`/`URLSearchParams`), stored XSS.
-- **Host-header poisoning, request smuggling, web cache deception**: reset-URL hijacking via Host header, unkeyed-header cache poisoning, HTTP/1.1–H2 smuggling.
+- **Host-header poisoning, request smuggling, web cache deception**: ✅ **reset-URL hijacking shipped as SEC-30** (a security link built from the Host / X-Forwarded-Host header). Still to add: unkeyed-header cache poisoning, HTTP/1.1–H2 smuggling.
 - **CSWSH**: Origin validation on cookie-authenticated WebSocket handshakes (pairs with the per-message WS authz rule).
 - **Races & multi-step bypass**: single-use coupon/referral/seat-limit TOCTOU, workflow step-skipping. (PAY-02 is balance-only.)
 - **Parsing / export / upload**: XXE, CSV/Excel formula injection on exports; decompression bombs (zip/gzip/image pixel floods — FIN-04 is raw size only); GraphQL depth/complexity DoS (PT-36 is alias/batch only); headless-browser / PDF-generator SSRF (Puppeteer/Playwright/wkhtmltopdf); presigned-URL abuse (size/MIME/TTL); user uploads served from the same origin without `Content-Disposition: attachment`.

@@ -143,6 +143,7 @@ import { sec26TimingCompare } from "./security/sec-26-timing-compare";
 import { sec27WeakRandom } from "./security/sec-27-weak-random";
 import { sec28WeakCipher } from "./security/sec-28-weak-cipher";
 import { sec29FailOpenAuthz } from "./security/sec-29-fail-open-authz";
+import { sec30HostHeaderUrl } from "./security/sec-30-host-header-url";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -276,6 +277,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   sec27WeakRandom,
   sec28WeakCipher,
   sec29FailOpenAuthz,
+  sec30HostHeaderUrl,
   ops05AuditTrail,
   fin04UnboundedFileUpload,
   // AI guardrails & token spend (11)
