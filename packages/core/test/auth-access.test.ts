@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { buildRepoContext } from "../src/context/builder";
 import { CodeIndex } from "../src/context/code-index";
 import type { RuleDefinition } from "../src/context/types";
+import { client03PostMessageOrigin } from "../src/rules/client/client-03-postmessage-origin";
 import { fin04UnboundedFileUpload } from "../src/rules/finops-ops/fin-04-unbounded-file-upload";
 import { ops05AuditTrail } from "../src/rules/finops-ops/ops-05-audit-trail";
 import { pay04ClientAmount } from "../src/rules/finops-ops/pay-04-client-amount";
@@ -28,6 +29,7 @@ import { sec25PasswordHash } from "../src/rules/security/sec-25-password-hash";
 import { sec26TimingCompare } from "../src/rules/security/sec-26-timing-compare";
 import { sec27WeakRandom } from "../src/rules/security/sec-27-weak-random";
 import { sec28WeakCipher } from "../src/rules/security/sec-28-weak-cipher";
+import { sec29FailOpenAuthz } from "../src/rules/security/sec-29-fail-open-authz";
 import { taintFlows } from "../src/rules/taint";
 
 const dirs: string[] = [];
@@ -405,5 +407,24 @@ describe("extensions", () => {
           'import { createCipheriv, randomBytes } from "node:crypto";\nexport const enc = (k: Buffer) => createCipheriv("aes-256-gcm", k, randomBytes(12));\n',
       }),
     ).toEqual([]);
+  });
+  test("SEC-29 flags an authz check that returns true in catch, not one that denies", async () => {
+    const f = (ret: string) => ({
+      "lib/authz.ts": `export async function canAccess(u: string, id: string) {\n  try {\n    const r = await db.query("SELECT owner FROM docs WHERE id = $1", [id]);\n    return r[0]?.owner === u;\n  } catch (e) {\n    return ${ret};\n  }\n}\n`,
+    });
+    expect((await run(sec29FailOpenAuthz, f("true"))).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(sec29FailOpenAuthz, f("false"))).toEqual([]);
+    // A non-authz function returning true in catch is not flagged.
+    expect(
+      await run(sec29FailOpenAuthz, {
+        "lib/cache.ts": 'export async function warm() {\n  try {\n    await fetch("/x");\n  } catch (e) {\n    return true;\n  }\n}\n',
+      }),
+    ).toEqual([]);
+  });
+  test("CLIENT-03 flags a message handler with no origin check, not a guarded one", async () => {
+    const handler = (guard: string) =>
+      `"use client";\nexport function W() {\n  const on = (e: MessageEvent) => {\n    ${guard}\n    if (e.data?.type === "x") location.href = e.data.url;\n  };\n  window.addEventListener("message", on);\n}\n`;
+    expect((await run(client03PostMessageOrigin, { "components/W.tsx": handler("") })).map((x) => x.severity)).toEqual(["HIGH"]);
+    expect(await run(client03PostMessageOrigin, { "components/W.tsx": handler('if (e.origin !== "https://trusted.example.com") return;') })).toEqual([]);
   });
 });

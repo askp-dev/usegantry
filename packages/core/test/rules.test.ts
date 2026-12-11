@@ -436,6 +436,8 @@ const EXPECT: Record<string, Array<[string, string]>> = {
   "SEC-26": [["lib/verify.ts", "==="]],
   "SEC-27": [["app/api/auth/reset/route.ts", "weak PRNG"]],
   "SEC-28": [["lib/crypto.ts", "ECB"]],
+  "SEC-29": [["lib/authorize.ts", "default"]],
+  "CLIENT-03": [["components/Embed.tsx", "origin"]],
   "OPS-05": [["app/api/admin/users/route.ts", "changes `role` with no audit write"]],
   "FIN-04": [["app/api/upload/route.ts", "upload accepted with no size cap"]],
   "AI-01": [
@@ -516,10 +518,10 @@ beforeAll(async () => {
     }
 });
 
-test("registry has 134 unique rules covering every expectation", () => {
+test("registry has 136 unique rules covering every expectation", () => {
   const ids = ALL_STATIC_RULES.map((r) => r.id);
-  expect(ids.length).toBe(134);
-  expect(new Set(ids).size).toBe(134);
+  expect(ids.length).toBe(136);
+  expect(new Set(ids).size).toBe(136);
   expect(Object.keys(EXPECT).sort()).toEqual([...ids].sort());
 });
 

@@ -23,6 +23,7 @@ import { ci05UnsafeWorkflow } from "./ci/ci-05-unsafe-workflow";
 // Client apps (2)
 import { client01TauriScopes } from "./client/client-01-tauri-scopes";
 import { client02AsyncstorageTokens } from "./client/client-02-asyncstorage-tokens";
+import { client03PostMessageOrigin } from "./client/client-03-postmessage-origin";
 import { aia01AiInventory } from "./compliance/aia-01-ai-inventory"; // profiles: ["eu-ai-act"]
 import { hipaa01NonBaaVendor } from "./compliance/hipaa-01-non-baa-vendor"; // profiles: ["hipaa"]
 import { hipaa02PhiAuditLog } from "./compliance/hipaa-02-phi-audit-log"; // profiles: ["hipaa"]
@@ -141,6 +142,7 @@ import { sec25PasswordHash } from "./security/sec-25-password-hash";
 import { sec26TimingCompare } from "./security/sec-26-timing-compare";
 import { sec27WeakRandom } from "./security/sec-27-weak-random";
 import { sec28WeakCipher } from "./security/sec-28-weak-cipher";
+import { sec29FailOpenAuthz } from "./security/sec-29-fail-open-authz";
 // Go / Rust services (3, need the optional ast-grep grammars)
 import { sys01UnboundedSpawn } from "./systems/sys-01-unbounded-spawn";
 import { sys02RequestUnwrap } from "./systems/sys-02-request-unwrap";
@@ -180,6 +182,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   iac02RootContainer,
   client01TauriScopes,
   client02AsyncstorageTokens,
+  client03PostMessageOrigin,
   sov01TelemetryBeacons,
   // Python backends (4)
   py01UnsafeDeserialization,
@@ -272,6 +275,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   sec26TimingCompare,
   sec27WeakRandom,
   sec28WeakCipher,
+  sec29FailOpenAuthz,
   ops05AuditTrail,
   fin04UnboundedFileUpload,
   // AI guardrails & token spend (11)
