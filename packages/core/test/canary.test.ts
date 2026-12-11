@@ -86,13 +86,14 @@ describe("runCanary on a production-style https site", () => {
     }
     // CAN-22 (legacy TLS) needs a real handshake; with TLS mocked and no legacy seam it's not checked.
     expect(r.skipped).toEqual(["CAN-22"]);
-    // This site sets no login cookie (CAN-07) and has no www twin in DNS (CAN-08).
-    expect(r.notApplicable.sort()).toEqual(["CAN-07", "CAN-08"]);
-    // Passive, unauthenticated: the public page's CORS looked safe and no signed-in response was seen, so
-    // CAN-06 and CAN-23 can't be confirmed for signed-in routes — reported as unverified, not a clean pass.
-    expect(r.unverified.sort()).toEqual(["CAN-06", "CAN-23"]);
+    // This site has no www twin in DNS (CAN-08).
+    expect(r.notApplicable.sort()).toEqual(["CAN-08"]);
+    // Passive, unauthenticated: the public page's CORS looked safe and no signed-in response or login cookie was
+    // seen, so CAN-06/CAN-07/CAN-23 can't be confirmed for signed-in routes — unverified, not a clean pass.
+    expect(r.unverified.sort()).toEqual(["CAN-06", "CAN-07", "CAN-23"]);
     expect(renderCanaryText(r)).toContain("CAN-08 not applicable");
     expect(renderCanaryText(r)).toContain("? CAN-06 unverified");
+    expect(renderCanaryText(r)).toContain("? CAN-07 unverified");
     expect(renderCanaryText(r)).not.toContain("✓ CAN-07");
     expect(renderCanaryText(r)).not.toContain("✓ CAN-06");
   });
