@@ -80,6 +80,7 @@ and `advisoriesAsOf`.
   "findings": [ /* Finding, ruleId CAN-01..CAN-10 + CAN-17/CAN-19 passive, file = the URL checked (CAN-10: "dns:<domain>") */ ],
   "skipped": [ "CAN-02" ],                      // checks that couldn't run (why is in notices): neither passed nor failed
   "notApplicable": [ "CAN-07" ],                // nothing to check on this site (no login cookie, no CSP, no www twin): not a failure
+  "unverified": [ "CAN-06", "CAN-23" ],         // observed unauthenticated, so a signed-in route may differ: not a clean pass, not a failure (reason in notices)
   "notices": [ "..." ],                         // checks that couldn't run, error pages, off-site redirects
   "error": "..."                                // only when the site didn't answer at all; nothing else was checked
 }
