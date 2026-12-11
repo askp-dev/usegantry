@@ -79,7 +79,7 @@ Exit codes: `0` ok · `1` launch blockers · `2` usage or runtime error.
 | Dependencies | DEP-01 (known-exploited or high CVEs, ranked by whether your code imports the package), DEP-02 (releases younger than `minReleaseAgeDays`), DEP-03 (missing/stale lockfile, `*`/`latest`, unpinned git deps, unvetted install scripts) |
 | Legal | LEG-01 … LEG-06 (slopsquatted packages, copyleft vs EULA, clickwrap, sub-processor drift, legal routes, AI disclaimer) |
 | FinOps / Ops | FIN-01..03, FIN-08, PAY-01..04 (incl. client-controlled charge amounts), OPS-01..04, A11Y-01, SEO-01 |
-| Ops readiness | OPS-06 (error tracking), OPS-07 (uptime alerts), OPS-08 (performance monitoring), OPS-10 (outbound timeouts), OPS-11 (backups), OPS-12 (restore drill), OPS-15 (runbook + SECURITY.md), OPS-16 (RTO/RPO), OPS-18 (404/error/loading pages), IAC-04 (encryption at rest) |
+| Ops readiness | OPS-06 (error tracking), OPS-07 (uptime alerts), OPS-08 (performance monitoring), OPS-10 (outbound timeouts), OPS-11 (backups), OPS-12 (restore drill), OPS-15 (runbook + SECURITY.md), OPS-16 (RTO/RPO), OPS-18 (404/error/loading pages), IAC-03 (over-privileged cloud IAM), IAC-04 (encryption at rest) |
 
 Scoring: CRITICAL costs −25 and always blocks. HIGH costs −10 and blocks only with `--strict`. MEDIUM costs −4. Every finding comes with evidence, a plain-English impact and a ready-to-paste `agentRemediationPrompt`.
 

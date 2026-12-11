@@ -19,3 +19,29 @@ variable "db_password" {
   type      = string
   sensitive = true
 }
+
+# IAC-03: wildcard trust (any AWS principal can assume) + admin-everything policy.
+resource "aws_iam_role" "worker" {
+  name = "vibe-worker"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = "*" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "worker_admin" {
+  name = "vibe-worker-admin"
+  role = aws_iam_role.worker.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "*"
+      Resource = "*"
+    }]
+  })
+}

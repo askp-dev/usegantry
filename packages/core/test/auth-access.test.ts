@@ -11,6 +11,7 @@ import { client05WebStorageToken } from "../src/rules/client/client-05-web-stora
 import { fin04UnboundedFileUpload } from "../src/rules/finops-ops/fin-04-unbounded-file-upload";
 import { ops05AuditTrail } from "../src/rules/finops-ops/ops-05-audit-trail";
 import { pay04ClientAmount } from "../src/rules/finops-ops/pay-04-client-amount";
+import { iac03OverPrivilegedIam } from "../src/rules/infra/iac-03-over-privileged-iam";
 import { priv07SecurityHeaders } from "../src/rules/privacy/priv-07-security-headers";
 import { classifyPath } from "../src/rules/route-class";
 import { sec03OrmIdor } from "../src/rules/security/sec-03-orm-idor";
@@ -466,5 +467,16 @@ describe("extensions", () => {
     expect(await run(client05WebStorageToken, { "lib/s.ts": '"use client";\nexport const save = (v: string) => localStorage.setItem("theme", v);\n' })).toEqual(
       [],
     );
+  });
+  test("IAC-03 flags wildcard IAM action/resource and wildcard trust, not a scoped policy", async () => {
+    const admin =
+      'resource "aws_iam_role_policy" "p" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = "*", Resource = "*" }]\n  })\n}\n';
+    expect((await run(iac03OverPrivilegedIam, { "infra/iam.tf": admin })).map((x) => x.severity)).toEqual(["HIGH"]);
+    const trust =
+      'resource "aws_iam_role" "r" {\n  assume_role_policy = jsonencode({\n    Statement = [{ Effect = "Allow", Principal = { AWS = "*" }, Action = "sts:AssumeRole" }]\n  })\n}\n';
+    expect((await run(iac03OverPrivilegedIam, { "infra/iam.tf": trust })).map((x) => x.severity)).toEqual(["HIGH"]);
+    const scoped =
+      'resource "aws_iam_role_policy" "p" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = ["s3:GetObject"], Resource = ["arn:aws:s3:::b/*"] }]\n  })\n}\n';
+    expect(await run(iac03OverPrivilegedIam, { "infra/iam.tf": scoped })).toEqual([]);
   });
 });

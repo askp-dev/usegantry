@@ -88,6 +88,7 @@ import { seo03ProdNoindex } from "./finops-ops/seo-03-prod-noindex";
 // Infra (3)
 import { iac01PublicDataPorts } from "./infra/iac-01-public-data-ports";
 import { iac02RootContainer } from "./infra/iac-02-root-container";
+import { iac03OverPrivilegedIam } from "./infra/iac-03-over-privileged-iam";
 import { iac04EncryptionAtRest } from "./infra/iac-04-encryption-at-rest";
 import { sov01TelemetryBeacons } from "./infra/sov-01-telemetry-beacons";
 // Pillar 3: EULA, Licensing & Legal Scaffolding (6)
@@ -183,6 +184,7 @@ export const ALL_STATIC_RULES: readonly RuleDefinition[] = [
   // Infra & client apps (5); SOV-01 is profile-only (`--profile airgap`)
   iac01PublicDataPorts,
   iac02RootContainer,
+  iac03OverPrivilegedIam,
   client01TauriScopes,
   client02AsyncstorageTokens,
   client03PostMessageOrigin,

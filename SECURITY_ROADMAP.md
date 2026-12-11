@@ -76,7 +76,7 @@ These unblock whole classes of checks, so they come before the authz rules that 
 - **Sandbox hardening & inter-agent auth (ASI05/ASI07)**: code-exec tools blocking outbound egress / isolating filesystems; authenticated, integrity-checked multi-agent handoffs. (PY-03 is host-exec-sink only.)
 
 **Cloud, supply chain, container (A02/A03:2025):**
-- **Cloud IAM** (new IaC): over-privileged app/worker roles, cross-account trust policies that let an unintended account assume a privileged role. Report principal, action, resource, conditions. (Note: IAC-03 is missing from the catalog.)
+- **Cloud IAM**: ✅ **shipped as IAC-03** — wildcard `Action "*"`/`Resource "*"` admin policies and wildcard-principal (`"*"`/`"AWS": "*"`) trust policies in Terraform. Still to add: cross-account trust missing `aws:SourceAccount`/`ExternalId` conditions, CDK/Pulumi coverage.
 - **Granular CI/CD** (split CI-05): `pull_request_target` checkout exploits, unpinned third-party Actions (mutable tags vs commit SHAs), broad `GITHUB_TOKEN` permissions, `${{ github.event.* }}` script injection, wildcard OIDC `sub` trust.
 - **Dependency confusion**: unscoped private package names vulnerable to public-registry takeover (npm/PyPI). (LEG-01 is slopsquatting; DEP-01–03 are CVE/age/lockfile.)
 - **Container / K8s / network**: IMDSv2 enforcement, unpinned `:latest` images, container CVE scanning, privileged pods / dangerous Linux capabilities, missing NetworkPolicy, `0.0.0.0/0` on SSH/RDP/admin ports, unrestricted egress.
