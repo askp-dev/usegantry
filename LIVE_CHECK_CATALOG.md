@@ -150,6 +150,8 @@ The npm worm campaigns are caught before deploy, not on the live site: DEP-* (ad
 
 ## Build order
 
+> **Looking past the current catalog?** The forward plan to take Gantry full-spectrum — post-auth/field-level authz, identity lifecycle, payments, crypto/fail-open, agentic/MCP, cloud/CI/CD/container, and the two foundational upgrades (a multi-persona auth harness and a deployed-route inventory diff) — is in [SECURITY_ROADMAP.md](SECURITY_ROADMAP.md), prioritized with Phase 0 (fix false-pass/safety-gate bugs) first.
+
 Ranked by how often the weakness causes real breaches in AI-built apps, then by how safely it can be checked:
 
 1. **Batch 1 (canary, building now):** CAN-16 public BaaS key data exposure, CAN-17 exploited-version fingerprint, CAN-18 exposed MCP endpoints, CAN-24 exposed admin/docs/dev surfaces, CAN-19 compromised third-party scripts.
