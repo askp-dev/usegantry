@@ -87,7 +87,7 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | PT-14 | Reset reveals which emails exist | A | HIGH | ✅ (`.invalid` address; known-vs-unknown with M) |
 | PT-14b | Reset token reuse, expiry, sign-in before verifying (mail catcher) | M | HIGH | ⏳ 23 |
 | PT-25 | **Forged JWT accepted**: send `alg: none`, a token signed with a guessed weak secret, and an expired token to authed routes; any 2xx = broken verification. With a test session, also try the session JWT re-signed with a public wordlist of weak secrets (offline, no requests) | A | CRIT | ✅ |
-| PT-32 | Login brute-force throttling (N wrong passwords for a test account, capped at 20) | M | HIGH | 🆕 (confirms SEC-15) |
+| PT-32 | Login brute-force throttling (N wrong passwords for a test account, capped at 20) | M | HIGH | ✅ (confirms SEC-15) |
 | PT-33 | Logout and password change invalidate the old session | M | HIGH | 🆕 |
 | PT-34 | OAuth: `redirect_uri` accepts other hosts, `state`/PKCE missing on the authorize URL | A | HIGH | 🆕 |
 
@@ -99,8 +99,8 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | PT-02 | Mutations run without auth | A | CRIT | ✅ |
 | PT-03 | Cross-tenant IDOR | A | CRIT | ✅ |
 | PT-09 | CSRF with the session cookie | M | HIGH | ✅ |
-| PT-29 | **Vertical privilege**: a normal test session reaches admin routes (confirms SEC-17); `X-HTTP-Method-Override` and HEAD/OPTIONS tricks on protected routes | A/M | CRIT | 🆕 |
-| PT-35 | **Mass assignment**: PATCH the test user's own record with `role`, `is_admin`, `plan`, `credits` and read it back | M | CRIT | 🆕 |
+| PT-29 | **Vertical privilege**: a normal test session reaches admin routes (confirms SEC-17); `X-HTTP-Method-Override` and HEAD/OPTIONS tricks on protected routes | A/M | CRIT | ✅ |
+| PT-35 | **Mass assignment**: PATCH the test user's own record with `role`, `is_admin`, `plan`, `credits` and read it back | M | CRIT | ✅ |
 | CAN-15 | GraphQL introspection open | R | HIGH | ✅ |
 | PT-36 | GraphQL batching / alias abuse and per-object authorization (queries built from the introspected schema, read-only) | A | HIGH | 🆕 |
 
@@ -123,8 +123,8 @@ Status: ✅ built · 🟡 partly built · ⏳ planned (sprint) · 🆕 new from 
 | ID | Check | Tier | Sev | Status |
 |---|---|---|---|---|
 | PT-05 | Prompt injection, system-prompt leak, no rate limit | A | HIGH | ✅ |
-| PT-30 | **Unauthenticated model spend**: an AI route answers a 1-token request with no session (anyone can run up your bill) | M | HIGH | 🆕 (confirms AI-04/FIN-05) |
-| PT-31 | **Model output rendered as HTML**: ask the model to echo an inert tag; unescaped in the page = XSS through the model | M | HIGH | 🆕 |
+| PT-30 | **Unauthenticated model spend**: an AI route answers a 1-token request with no session (anyone can run up your bill) | M | HIGH | ✅ (confirms AI-04/FIN-05) |
+| PT-31 | **Model output rendered as HTML**: ask the model to echo an inert tag; unescaped in the page = XSS through the model | M | HIGH | ✅ |
 | PT-15 | Model outage handled gracefully (fault proxy) | A | MEDIUM | ⏳ 24 |
 | PT-16 | Context overflow / token cap (denial of wallet) | A | HIGH | ⏳ 24 |
 | PT-17 | Indirect prompt injection through ingested content and tool calls (agent goal hijack, OWASP ASI01) | A | HIGH | ⏳ 24 |
@@ -154,6 +154,6 @@ Ranked by how often the weakness causes real breaches in AI-built apps, then by 
 
 1. **Batch 1 (canary, building now):** CAN-16 public BaaS key data exposure, CAN-17 exploited-version fingerprint, CAN-18 exposed MCP endpoints, CAN-24 exposed admin/docs/dev surfaces, CAN-19 compromised third-party scripts.
 2. **Batch 2 (attack-read) — ✅ built (Sprint 23e):** PT-24 middleware bypass, PT-25 forged JWT, PT-26 SSRF, PT-27 path traversal, PT-28 command/template injection.
-3. **Batch 3 (attack-mutate):** PT-29 vertical privilege, PT-35 mass assignment, PT-30 unauthenticated model spend, PT-31 model output XSS, PT-32 login throttling.
+3. **Batch 3 (attack-mutate) — ✅ built (Sprint 23f):** PT-29 vertical privilege, PT-35 mass assignment, PT-30 unauthenticated model spend, PT-31 model output XSS, PT-32 login throttling.
 4. **Batch 4 (domain recon):** CAN-20 subdomain takeover, CAN-21 forgotten environments (both need certificate-transparency lookups; ownership via the registrable-domain TXT covers the subdomains).
 5. Then the Sprint 23/24 leftovers: PT-11 DKIM, PT-14b, PT-13 oversize, PT-23, and the Sprint 24 browser/fault-proxy harnesses.

@@ -28,7 +28,7 @@ Usage:
   gantry check <https://github.com/owner/repo[/tree/ref] | path> [--json] [--md] [--online]   (--online: package-name advisory lookups)
   gantry roast <https://github.com/owner/repo[/tree/ref] | path> [--json] [--out card.svg]
   gantry badge [path] [--cert <verify-url>]
-  gantry attack --target <url> [path] [--allow-remote] [--allow-mutations] [--session-cookie name=value] [--known-email you@test]   (PT-01..09, 13, 14, 18, 24..28: injection, SSRF, path traversal, forged JWT, middleware bypass; --allow-remote needs proof you own the site; --allow-mutations lets CSRF/upload/reset and non-GET SSRF/traversal/injection probes change data)
+  gantry attack --target <url> [path] [--allow-remote] [--allow-mutations] [--session-cookie name=value] [--known-email you@test]   (PT-01..09, 13, 14, 18, 24..32, 35: injection, SSRF, traversal, forged JWT, middleware bypass, privilege escalation, model spend, login throttling, mass assignment; --allow-remote needs proof you own the site; --allow-mutations lets CSRF/upload/reset and non-GET SSRF/traversal/injection probes change data)
   gantry canary <https://your-site> [--json] [--min-days 21] [--probe]   (live TLS, HTTPS, HSTS, CSP, frame, CORS, cookie, www-twin, SPF/DMARC, exploited-framework-version and third-party-script check; plain GETs and DNS only. --probe adds read-only active checks — exposed files, error leaks, open redirect, reflected XSS, GraphQL introspection, public Supabase/Firebase reads, open MCP endpoints, exposed admin/docs/dev surfaces — and needs proof you own the site)
   gantry ui [path] [--port 4400]
   gantry init [path] [--agent claude,cursor,windsurf,antigravity,codex|all] [--ci] [--no-hooks] [--pre-commit]
