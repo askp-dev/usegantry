@@ -1,6 +1,6 @@
 {
   "name": "@usegantry/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "MIT",
   "repository": "github:askp-dev/usegantry",
   "type": "module",
@@ -39,6 +39,9 @@
     "schema",
     "data/known-packages.sqlite",
     "data/subprocessor-map.json",
+    "data/risky-scripts.json",
+    "data/exploited-versions.json",
+    "data/model-aliases.json",
     "dist/ui-assets",
     "README.md",
     "LICENSE"

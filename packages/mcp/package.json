@@ -1,6 +1,6 @@
 {
   "name": "@usegantry/mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Gantry MCP server: runs `gantry mcp` (stdio JSON-RPC) for Claude Code, Cursor and other MCP clients.",
   "type": "module",
   "license": "MIT",
